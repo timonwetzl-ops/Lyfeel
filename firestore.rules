@@ -1,0 +1,49 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function isMember(f) {
+      return exists(/databases/$(db)/documents/families/$(f)/members/$(request.auth.uid));
+    }
+    function isAdmin(f) {
+      return isMember(f) &&
+        get(/databases/$(db)/documents/families/$(f)/members/$(request.auth.uid)).data.admin == true;
+    }
+
+    match /users/{u} {
+      allow read, write: if request.auth != null && request.auth.uid == u;
+    }
+
+    match /codes/{c} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null &&
+        getAfter(/databases/$(db)/documents/families/$(request.resource.data.fid)/members/$(request.auth.uid)).data.admin == true;
+      allow delete: if request.auth != null && isAdmin(resource.data.fid);
+    }
+
+    match /families/{f} {
+      allow read: if request.auth != null && isMember(f);
+      allow create: if request.auth != null && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if request.auth != null && isAdmin(f);
+
+      match /members/{m} {
+        allow read: if request.auth != null && (isMember(f) || request.auth.uid == m);
+        allow create: if request.auth != null && (isAdmin(f) ||
+          (request.auth.uid == m && request.resource.data.admin == true &&
+           getAfter(/databases/$(db)/documents/families/$(f)).data.createdBy == request.auth.uid));
+        allow update: if request.auth != null && isAdmin(f);
+        allow delete: if request.auth != null && (isAdmin(f) || request.auth.uid == m);
+      }
+
+      match /requests/{r} {
+        allow read: if request.auth != null && (isAdmin(f) || request.auth.uid == r);
+        allow create: if request.auth != null && request.auth.uid == r;
+        allow delete: if request.auth != null && (isAdmin(f) || request.auth.uid == r);
+      }
+
+      match /shopping/{i} {
+        allow read, write: if request.auth != null && isMember(f);
+      }
+    }
+  }
+}

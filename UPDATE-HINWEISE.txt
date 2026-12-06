@@ -1,0 +1,53 @@
+LYFEEL – Update
+
+NEU
+- Schulbereich: Einrichtung mit Name, Klasse/Jahrgang und Fächern.
+- Schulübersicht mit Hausaufgaben, Klassenarbeiten, Tests, Fächern und Noten.
+- Noten mit Gewichtung und automatisch berechnetem Durchschnitt.
+- Hausaufgaben und Klassenarbeiten erscheinen am Fälligkeitstag auch im Kalender.
+- Schnellaktionen auf Home für Hausaufgaben, Klassenarbeiten, Tests und Noten.
+- Kalender: tägliche, wöchentliche, monatliche und jährliche Wiederholungen.
+- Kalender: mehrtägige Termine, Zeitraum-Auswahl in der Monatsansicht und Zeitblock-Auswahl durch Ziehen.
+- Termine: Ort und Notizen können gespeichert werden.
+- Mehr-Bereich mit größeren, übersichtlichen Kacheln.
+- Farbwelten für die gesamte App, einschließlich Hintergrund, Karten, Texten und Akzenten.
+- Größere Dialoge und mindestens 16 px große Eingabefelder gegen automatisches iPhone-Zoom.
+
+DATEN
+- Der bestehende lokale Datenspeicher-Schlüssel bleibt gleich; vorhandene Termine und Aufgaben werden nicht absichtlich gelöscht.
+- Neue Schulprofile und Noten werden im bestehenden LYFEEL-Datensatz ergänzt.
+
+WICHTIGE GRENZEN
+- Das ist noch keine vollständige Anmeldung oder Synchronisierung mit Google Kalender oder Apple iCloud.
+- Die Firebase-Konfiguration in firebase-config.js enthält weiterhin Platzhalter. Familien-Cloudfunktionen sind deshalb ohne eigene Firebase-Einrichtung nicht vollständig verfügbar.
+- Push-Mitteilungen bei geschlossener App, Einladungen und Siri-Integration sind nicht Teil dieses Updates.
+
+DESIGN-ÜBERARBEITUNG
+- Einheitliches Minimal-Premium-Design mit neutraler Typografie und konsistenten Abständen.
+- Beruhigte Farbwelten (Minimal, Slate, Sage, Blush, Stone) für die gesamte Oberfläche einschließlich Hintergrund.
+- Einheitliche Karten, Listen, Schaltflächen, Navigationsleiste und Kalenderansichten.
+- Größere, übersichtliche Dialoge und Formulare mit mehr Platz.
+- Schule, Mehr-Bereich, Home und Einrichtung optisch aufeinander abgestimmt.
+- Neue Datei visual-refresh.js enthält die abschließende Design-Ebene.
+
+
+ERWEITERUNG (Plus-Update)
+
+NEU
+- Aufgaben: Teilaufgaben mit Fortschrittsbalken, Tags, Startdatum, Notizen, Wiederholung (täglich, wöchentlich, monatlich: beim Abhaken entsteht die nächste Aufgabe), Duplizieren, Archiv, Verlauf.
+- Aufgaben-Ansichten: Liste, Fälligkeit, Priorität, Kanban (Zu erledigen, In Arbeit, Erledigt), Tag-Filter.
+- Notizen: Ordner, Tags, Favoriten, Archiv, Suche, Überschriften mit "# ..." und Checklisten mit "- [ ] ..." (abhakbar direkt in der Liste).
+- Geburtstage und Jahrestage: eigener Bereich, erscheinen im Kalender und als Home-Widget.
+- Suche über alles (Lupe oben rechts oder Taste "/"): Termine, Aufgaben, Teilaufgaben, Notizen, Schule, Geburtstage, Finanzen, Reisen.
+- Termine duplizieren.
+
+FEHLER BEHOBEN
+- Tages-, 3-Tage- und Wochenansicht im Kalender stürzte ab (doppelte Datumsumwandlung in ext.js). Jetzt behoben.
+
+NEUE DATEI
+- plus.js
+
+NOCH OFFEN
+- Wiederholungen bei Terminen: "alle 2 Wochen", "jeden Werktag", benutzerdefiniert, Endbedingung nach Anzahl, Serie bearbeiten (nur dieser / alle folgenden / alle).
+- Mehrere Erinnerungen pro Termin, Teilnehmer, Einladungen, Zeitzonen, Terminvorlagen.
+- Familie und Cloud (Firebase-Werte fehlen), Teilen, Synchronisierung.
