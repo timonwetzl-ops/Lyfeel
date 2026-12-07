@@ -16,6 +16,7 @@ function ban(text,ids=''){
   const b=document.createElement('div');b.id='ban';b.setAttribute('role','alert');b.dataset.ids=ids;
   b.innerHTML=`<span>${esc(text)}</span><button data-act="m-okban">OK</button>`;
   document.body.prepend(b);beep();
+  try{if(S.set&&S.set.notify&&'Notification' in window&&Notification.permission==='granted'&&document.hidden)new Notification('LYFEEL',{body:text,icon:'logo-voll.png'})}catch(e){}
 }
 
 /* Erinnerungen */

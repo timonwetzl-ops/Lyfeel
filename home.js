@@ -217,6 +217,7 @@ dialog:has(.setup-welcome){width:min(94vw,500px);max-height:88vh;overflow:auto}d
 .setup-colors{gap:8px}.setup-colors button{display:flex;flex-direction:column;align-items:center;gap:5px;border:1px solid transparent;border-radius:10px;padding:7px 8px}.setup-colors button.on{border-color:var(--home-accent);background:var(--home-accent-soft)}.setup-colors i{display:block;width:19px;height:19px;border-radius:50%}.setup-colors small{font-size:10px}
 .setup-modes{display:flex;gap:7px}.setup-modes button{border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:12px}.setup-modes button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}.setup-actions{margin-top:22px}`;document.head.appendChild(setupStyle);
 const firstHomeVisit=!S.home;
+window.LYH={HOME_PRESETS,HOME_ACCENTS,mk,lay,home};
 render();
-if(firstHomeVisit)showSetup();
+/* Die Ersteinrichtung startet jetzt nach der Anmeldung über start.js */
 })();

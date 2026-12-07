@@ -1,18 +1,22 @@
 const G='https://www.gstatic.com/firebasejs/10.14.1/';
 const C={ready:false,off:false,user:null,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],err:'',mail:''};
 const refresh=()=>{if(view==='fam')render()};
-const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.'};
+const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.'};
 const bad=m=>{throw new Error('!'+m)};
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="c-retry"]'))location.reload()});
 const fail=e=>{
   C.err=ERR[e&&e.code]||(e&&e.message&&e.message[0]==='!'?e.message.slice(1):'Das hat nicht geklappt. Versuche es noch einmal.');
-  if(dlg.open){let p=dlg.querySelector('.err');if(!p){p=document.createElement('p');p.className='err';dlg.prepend(p)}p.textContent=C.err}else refresh();
+  if(window.lyfeelGateRefresh&&$('#gate')&&!C.user){window.lyfeelGateRefresh()}
+  else if(dlg.open){let p=dlg.querySelector('.err');if(!p){p=document.createElement('p');p.className='err';dlg.prepend(p)}p.textContent=C.err}else refresh();
 };
 
 (async()=>{
 let cfg;
 try{({firebaseConfig:cfg}=await import('./firebase-config.js'));if(!cfg||!cfg.apiKey||cfg.apiKey.startsWith('HIER'))throw 0}
-catch(e){C.off=true;C.ready=true;refresh();return}
-const [A,U,F]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')]);
+catch(e){C.off=true;C.ready=true;refresh();gateMsg('Die Cloud ist noch nicht eingerichtet. Trage deine Firebase-Daten in die Datei firebase-config.js ein.');return}
+let A,U,F;
+try{[A,U,F]=await Promise.all([import(G+'firebase-app.js'),import(G+'firebase-auth.js'),import(G+'firebase-firestore.js')])}
+catch(e){gateMsg('LYFEEL braucht beim ersten Start eine Internetverbindung.',true);return}
 const app=A.initializeApp(cfg),au=U.getAuth(app),db=F.getFirestore(app);
 const {doc,getDoc,setDoc,deleteDoc,collection,onSnapshot,writeBatch,arrayUnion,arrayRemove,serverTimestamp}=F;
 const D=(...p)=>doc(db,...p),K=(...p)=>collection(db,...p),me=()=>C.user.uid;
@@ -40,17 +44,96 @@ async function loadFams(){
   if(!C.fams.find(f=>f.id===C.cur))C.cur=(C.fams.find(f=>!f.pending)||C.fams[0]||{}).id||null;
   watch();refresh();
 }
+U.getRedirectResult(au).then(r=>{if(r&&r.user)return ensureUser(r.user)}).catch(fail);
+async function ensureUser(u){
+  const n=u.displayName||(u.email||'').split('@')[0]||'Ich';
+  if(!u.displayName)try{await U.updateProfile(u,{displayName:n})}catch(e){}
+  await setDoc(D('users',u.uid),{name:n},{merge:true});
+}
+async function social(kind){
+  let pr;
+  if(kind==='google'){pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'})}
+  else{pr=new U.OAuthProvider('apple.com');pr.addScope('email');pr.addScope('name');pr.setCustomParameters({locale:'de_DE'})}
+  try{const r=await U.signInWithPopup(au,pr);await ensureUser(r.user);refresh()}
+  catch(e){if(e&&e.code==='auth/popup-blocked'){await U.signInWithRedirect(au,pr);return}throw e}
+}
+/* ---------- Anmelde-Bildschirm (Pflicht) ---------- */
+let gMode='login';
+const gateEl=()=>{let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}return g};
+const gateHtml=()=>{const er=C.err?`<p class="err">${esc(C.err)}</p>`:'',reg=gMode==='reg';
+  return `<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><h1>${reg?'Konto erstellen':'Willkommen'}</h1><p class="sub">${reg?'Leg dein LYFEEL-Konto an. Deine Daten sind dann auf allen Geräten da.':'Melde dich an, damit deine Daten sicher in deinem Konto liegen.'}</p>${er}
+  <div class="gate-alt"><button data-act="c-google">Mit Google ${reg?'registrieren':'anmelden'}</button><button data-act="c-apple">Mit Apple ${reg?'registrieren':'anmelden'}</button></div>
+  <p class="gate-or">oder mit E-Mail</p>
+  ${reg?'<label>Dein Name<input id="g-name" autocomplete="given-name"></label>':''}
+  <label>E-Mail<input id="g-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label>
+  <label>Passwort${reg?' (mindestens 6 Zeichen)':''}<input id="g-pw" type="password" autocomplete="${reg?'new-password':'current-password'}"></label>
+  <button class="gate-main" data-act="${reg?'c-greg':'c-glogin'}">${reg?'Registrieren':'Anmelden'}</button>
+  ${reg?'':'<button class="gate-link" data-act="c-gforgot">Passwort vergessen?</button><br>'}
+  <button class="gate-link" data-act="c-gmode">${reg?'Ich habe schon ein Konto':'Noch kein Konto? Jetzt registrieren'}</button></div>`};
+const showGate=()=>{gateEl().innerHTML=gateHtml()};
+const hideGate=()=>{const g=$('#gate');if(g)g.remove()};
+window.lyfeelGateRefresh=()=>{if($('#gate')&&!C.user)showGate()};
+
+/* ---------- Alle Daten im Konto speichern ---------- */
+const OWN='lyfeel.owner',DATA=uid=>D('users',uid,'data','main');
+let pushT=null,lastPushed='',syncUid=null,unsubData=()=>{};
+const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return;const j=JSON.stringify(S);if(j===lastPushed)return;
+  if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return}
+  lastPushed=j;try{await setDoc(DATA(syncUid),{json:j,at:serverTimestamp()})}catch(e){lastPushed='';console.warn('Sync',e)}};
+window.lyfeelPush=()=>{if(!syncUid)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)};
+window.lyfeelFlush=()=>pushNow();
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow()});
+const ban0=t=>{if($('#ban'))return;const b=document.createElement('div');b.id='ban';b.innerHTML=`<span>${esc(t)}</span><button data-act="m-okban">OK</button>`;document.body.prepend(b)};
+const applyRemote=j=>{localStorage.setItem(KEY,j);const o=JSON.parse(j);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,EMPTY(),o)};
+async function startSync(u){
+  const local=localStorage.getItem(KEY)||'',owner=localStorage.getItem(OWN);
+  let remote;
+  try{const s=await getDoc(DATA(u.uid));remote=s.exists()?s.data().json:null}catch(e){remote=undefined}
+  if(remote===undefined){ /* offline */
+    if(owner!==u.uid){gateMsg('Bitte verbinde dich einmal mit dem Internet, damit LYFEEL deine Daten laden kann.',true);return}
+  }else if(remote===null){ /* erstes Mal: lokale Daten hochladen, aber nie die eines anderen Kontos */
+    if(owner&&owner!==u.uid){localStorage.removeItem(KEY);localStorage.setItem(OWN,u.uid);location.reload();return}
+    localStorage.setItem(OWN,u.uid);syncUid=u.uid;await pushNow();
+  }else{
+    if(remote!==local){if(local&&!owner)localStorage.setItem(KEY+'.vor-anmeldung',local);localStorage.setItem(KEY,remote);localStorage.setItem(OWN,u.uid);location.reload();return}
+    localStorage.setItem(OWN,u.uid);
+  }
+  syncUid=u.uid;lastPushed=JSON.stringify(S);
+  unsubData=onSnapshot(DATA(u.uid),s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const j=s.data().json;
+    if(j===lastPushed||j===JSON.stringify(S))return;lastPushed=j;applyRemote(j);if(!dlg.open)render()},()=>{});
+  hideGate();
+  if(!S.onb&&window.lyfeelStartSetup)window.lyfeelStartSetup(u);
+}
+let hadUser=false;
 U.onAuthStateChanged(au,u=>{
+  if(u){if(!hadUser){hadUser=true;startSync(u)}}
+  else{if(hadUser){unsubData();syncUid=null;localStorage.removeItem(KEY);localStorage.removeItem(OWN);location.reload();return}showGate()}
+
   uu();stopF();Object.assign(C,{user:u,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],ready:true});
   if(u)uu=onSnapshot(D('users',u.uid),s=>{C.ids=(s.data()||{}).fids||[];loadFams()},()=>{});
   refresh();
 });
 
+function gateMsg(t,retry){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="err">${esc(t)}</p>${retry?'<button class="gate-main" data-act="c-retry">Nochmal versuchen</button>':''}</div>`}
+async function newFam(n){if(!n)bad('Bitte gib einen Namen ein.');
+  let code;for(let i=0;i<30&&!code;i++){const c=String(Math.floor(Math.random()*10000)).padStart(4,'0');if(!(await getDoc(D('codes',c))).exists())code=c}
+  if(!code)bad('Gerade ist kein Code frei.');
+  const f=doc(K('families')),w=writeBatch(db);
+  w.set(f,{name:n,code,createdBy:me()});w.set(D('families',f.id,'members',me()),{name:myName(),admin:true});
+  w.set(D('codes',code),{fid:f.id});w.set(D('users',me()),{fids:arrayUnion(f.id)},{merge:true});
+  await w.commit();C.cur=f.id;return code}
+async function joinFam(code){if(!/^\d{4}$/.test(code))bad('Der Code hat 4 Ziffern.');
+  const s=await getDoc(D('codes',code));if(!s.exists())bad('Diesen Code gibt es nicht.');
+  const t=s.data().fid;if(C.ids.includes(t))bad('Du bist dort schon dabei oder hast schon angefragt.');
+  const w=writeBatch(db);w.set(D('families',t,'requests',me()),{name:myName(),at:serverTimestamp()});
+  w.set(D('users',me()),{fids:arrayUnion(t)},{merge:true});await w.commit();C.cur=t}
+const msg=e=>ERR[e&&e.code]||(e&&e.message&&e.message[0]==='!'?e.message.slice(1):'Das hat nicht geklappt. Versuche es noch einmal.');
+window.lyfeelFamily={create:async n=>{try{return {code:await newFam(n)}}catch(e){return {err:msg(e)}}},join:async c=>{try{await joinFam(c);return {}}catch(e){return {err:msg(e)}}}};
 window.cloudView=()=>{
   const H='<h1>Familie</h1>',er=C.err?`<p class="err">${esc(C.err)}</p>`:'';
   if(!C.ready)return H+'<p class="empty">Lädt …</p>';
   if(C.off)return H+'<p class="empty">Die Cloud ist noch nicht verbunden. Trage deine Firebase-Daten in die Datei firebase-config.js ein.</p>';
-  if(!C.user)return H+'<p class="sub">Melde dich an, um mit deiner Familie zu teilen.</p>'+er+`<label>Name (nur beim Registrieren)<input id="c-name" autocomplete="name"></label><label>E-Mail<input id="c-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label><label>Passwort (mindestens 6 Zeichen)<input id="c-pw" type="password" autocomplete="current-password"></label><button class="add pri" data-act="c-login">Anmelden</button> <button class="add" data-act="c-reg">Registrieren</button>`;
+  if(!C.user)return H+'<p class="sub">Melde dich an, um mit deiner Familie zu teilen.</p>'+er+`<label>Name (nur beim Registrieren)<input id="c-name" autocomplete="name"></label><label>E-Mail<input id="c-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label><label>Passwort (mindestens 6 Zeichen)<input id="c-pw" type="password" autocomplete="current-password"></label><button class="add pri" data-act="c-login">Anmelden</button> <button class="add" data-act="c-reg">Registrieren</button><p class="sub" style="margin-top:18px">oder</p><button class="add" data-act="c-google">Mit Google anmelden</button> <button class="add" data-act="c-apple">Mit Apple anmelden</button>`;
   const f=C.fams.find(x=>x.id===C.cur),adm=C.mem.some(m=>m.id===me()&&m.admin);
   let h=H+`<p class="sub">${esc(myName())}</p>`+er;
   h+=`<div class="chips">${C.fams.map(x=>`<button class="${x.id===C.cur?'on':''}" data-act="c-sel" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<button data-act="c-newfam">+ Neue Familie</button><button data-act="c-join">Mit Code beitreten</button></div>`;
@@ -76,22 +159,21 @@ document.addEventListener('click',async ev=>{
     else if(a==='c-reg'){C.mail=v('#c-mail');const n=v('#c-name');if(!n)bad('Bitte gib deinen Namen ein.');
       const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#c-pw').value);await U.updateProfile(r.user,{displayName:n});
       await setDoc(D('users',r.user.uid),{name:n,fids:[]},{merge:true});refresh()}
-    else if(a==='c-out')await U.signOut(au);
+    else if(a==='c-google')await social('google');
+    else if(a==='c-apple')await social('apple');
+    else if(a==='c-out'){await pushNow();await U.signOut(au)}
+    else if(a==='c-gmode'){gMode=gMode==='reg'?'login':'reg';C.mail=v('#g-mail');showGate()}
+    else if(a==='c-glogin'){C.mail=v('#g-mail');await U.signInWithEmailAndPassword(au,C.mail,$('#g-pw').value)}
+    else if(a==='c-greg'){C.mail=v('#g-mail');const n=v('#g-name');if(!n)bad('Bitte gib deinen Namen ein.');window.lyfeelPendingName=n;
+      const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#g-pw').value);await U.updateProfile(r.user,{displayName:n});
+      await setDoc(D('users',r.user.uid),{name:n,fids:[]},{merge:true})}
+    else if(a==='c-gforgot'){C.mail=v('#g-mail');if(!C.mail)bad('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.');
+      await U.sendPasswordResetEmail(au,C.mail);C.err='Wir haben dir einen Link zum Zurücksetzen geschickt. Schau in dein Postfach.';showGate()}
     else if(a==='c-sel'){C.cur=id;watch();refresh()}
     else if(a==='c-newfam')open('<h2>Neue Familie</h2><label>Name der Familie<input id="c-fn" autocomplete="off"></label>'+btns('c-savefam'));
-    else if(a==='c-savefam'){const n=v('#c-fn');if(!n)bad('Bitte gib einen Namen ein.');
-      let code;for(let i=0;i<30&&!code;i++){const c=String(Math.floor(Math.random()*10000)).padStart(4,'0');if(!(await getDoc(D('codes',c))).exists())code=c}
-      if(!code)bad('Gerade ist kein Code frei.');
-      const f=doc(K('families')),w=writeBatch(db);
-      w.set(f,{name:n,code,createdBy:me()});w.set(D('families',f.id,'members',me()),{name:myName(),admin:true});
-      w.set(D('codes',code),{fid:f.id});w.set(D('users',me()),{fids:arrayUnion(f.id)},{merge:true});
-      await w.commit();C.cur=f.id;dlg.close()}
+    else if(a==='c-savefam'){await newFam(v('#c-fn'));dlg.close()}
     else if(a==='c-join')open('<h2>Mit Code beitreten</h2><label>Familiencode (4 Ziffern)<input id="c-cd" inputmode="numeric" maxlength="4" autocomplete="off"></label>'+btns('c-savejoin'));
-    else if(a==='c-savejoin'){const code=v('#c-cd');if(!/^\d{4}$/.test(code))bad('Der Code hat 4 Ziffern.');
-      const s=await getDoc(D('codes',code));if(!s.exists())bad('Diesen Code gibt es nicht.');
-      const t=s.data().fid;if(C.ids.includes(t))bad('Du bist dort schon dabei oder hast schon angefragt.');
-      const w=writeBatch(db);w.set(D('families',t,'requests',me()),{name:myName(),at:serverTimestamp()});
-      w.set(D('users',me()),{fids:arrayUnion(t)},{merge:true});await w.commit();C.cur=t;dlg.close()}
+    else if(a==='c-savejoin'){await joinFam(v('#c-cd'));dlg.close()}
     else if(a==='c-ok'){const r=C.req.find(x=>x.id===id),w=writeBatch(db);
       w.set(D('families',fid,'members',id),{name:r.name,admin:false});w.delete(D('families',fid,'requests',id));await w.commit()}
     else if(a==='c-no')await deleteDoc(D('families',fid,'requests',id));

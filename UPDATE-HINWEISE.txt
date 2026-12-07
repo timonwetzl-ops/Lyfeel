@@ -41,6 +41,12 @@ NEU
 - Suche über alles (Lupe oben rechts oder Taste "/"): Termine, Aufgaben, Teilaufgaben, Notizen, Schule, Geburtstage, Finanzen, Reisen.
 - Termine duplizieren.
 
+SCHULE
+- Fächer: beim Eintragen von Hausaufgabe, Klassenarbeit, Test und Note tippst du auf eines deiner Fächer oder schreibst ein neues. Neue Fächer werden automatisch gespeichert, "mathe" wird zu "Mathe". Fächer lassen sich unter Schule > Fächer entfernen.
+
+LESBARKEIT
+- Neue Datei lesbar.js (zuletzt geladen): Schrift mindestens 12 px, stärkere Grautöne und Rahmen. Kontrastprüfung über alle Ansichten und Fenster im hellen und dunklen Modus: keine Verstöße.
+
 FEHLER BEHOBEN
 - Dunkler Modus: Fenster, Karten und Kopfzeile waren hell, die Schrift aber auch hell (falsche Farbzuordnung der Farbwelten in ext.js, --surface bekam die Akzentfarbe). Jetzt lesbar im hellen und dunklen Modus.
 - Fortschrittsbalken in Listen zeigten nur einen Strich statt des echten Fortschritts.
@@ -54,3 +60,28 @@ NOCH OFFEN
 - Wiederholungen bei Terminen: "alle 2 Wochen", "jeden Werktag", benutzerdefiniert, Endbedingung nach Anzahl, Serie bearbeiten (nur dieser / alle folgenden / alle).
 - Mehrere Erinnerungen pro Termin, Teilnehmer, Einladungen, Zeitzonen, Terminvorlagen.
 - Familie und Cloud (Firebase-Werte fehlen), Teilen, Synchronisierung.
+
+
+ANMELDUNG UND START (Dezember 2026)
+
+NEU
+- Anmeldung ist Pflicht: beim Öffnen erscheint ein Anmelde-Bildschirm (E-Mail, Google oder Apple, Passwort vergessen).
+- Alle Daten werden im Konto gespeichert (Firestore: users/{uid}/data/main) und auf allen Geräten abgeglichen.
+  Lokale Daten von vorher werden beim ersten Anmelden hochgeladen. Beim Abmelden werden die Daten vom Gerät entfernt.
+- Neue Datei start.js: Ersteinrichtung nach der Anmeldung mit Name, Geburtstag, Nutzung (blendet Bereiche aus),
+  Schule mit Klasse, Fächern und Stundenplan-Foto, Familie anlegen oder beitreten, Monatsbudgets, Fokusdauer,
+  untere Leiste, Home-Layout und was Home oben zeigt, Farbe, Hell/Dunkel, Mitteilungen und Geburtstage von Freunden.
+- Stundenplan-Foto im Bereich Schule (Übersicht), antippen zum Vergrößern.
+- Android/Chrome: Namen für Geburtstage aus den Kontakten wählen.
+- Erinnerungen zeigen eine System-Mitteilung, wenn erlaubt und LYFEEL im Hintergrund ist.
+
+WICHTIG
+- firestore.rules wurde erweitert und muss in der Firebase-Konsole neu veröffentlicht werden.
+- Apple-Anmeldung braucht einen Apple-Entwickler-Account und die Einrichtung in Firebase.
+- Dateien im Bereich Dokumente bleiben nur auf dem Gerät.
+
+KALENDER-BEREICHE
+- Neue Datei kalender.js: Termine können einem Bereich zugeordnet werden (Privat, Schule, Familie, Arbeit oder eigene).
+  Im Termin-Fenster „Kalender: …“ ausklappen und antippen.
+- Einstellungen › Kalender: Bereiche ein- und ausblenden, eigene Bereiche mit Farbe anlegen.
+- Einstellungen › Kalender: „Stundenplan im Kalender“ zeigt das Stundenplan-Foto an Schultagen unter dem Kalender.

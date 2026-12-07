@@ -12,6 +12,11 @@ service cloud.firestore {
 
     match /users/{u} {
       allow read, write: if request.auth != null && request.auth.uid == u;
+
+      // Alle LYFEEL-Daten des Kontos (Termine, Aufgaben, Notizen ...)
+      match /data/{d} {
+        allow read, write: if request.auth != null && request.auth.uid == u;
+      }
     }
 
     match /codes/{c} {
