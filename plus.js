@@ -9,7 +9,10 @@ const tagHtml=l=>(l||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join(' ');
 const fire=(a,data={})=>{const b=document.createElement('button');b.dataset.act=a;Object.assign(b.dataset,data);document.body.appendChild(b);b.click();b.remove()};
 const rerender=id=>{render();const i=$(id);if(i){i.focus();const n=i.value.length;try{i.setSelectionRange(n,n)}catch(x){}}};
 const st=document.createElement('style');
-st.textContent=`.kan{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.pt{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}.pt .tag{font-size:11px}.nl{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13px}.nl .chk{width:20px;height:20px;font-size:12px}.hsearch{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:var(--fg)}input[type=search]{margin-bottom:10px}`;
+st.textContent=`.kan{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.pt{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}.pt .tag{font-size:11px}.nl{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:13px}.nl .chk{width:20px;height:20px;font-size:12px}.hsearch{margin-left:auto;width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;color:var(--fg)}input[type=search]{margin-bottom:10px}
+:root[data-theme=dark] [style*="#1a1a1a"]{background-color:#4a4d54!important}
+:root[data-theme=dark] .li i[style*="#1a1a1a"],:root[data-theme=dark] .row i[style*="#1a1a1a"]{background-color:#8a8d94!important}
+.w h3{gap:6px}.w h3 span{min-width:0}.w h3 button{white-space:nowrap}`;
 document.head.appendChild(st);
 const hd=document.querySelector('header');
 if(hd)hd.insertAdjacentHTML('beforeend','<button class="hsearch" data-act="p-search" aria-label="Suche"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>');
@@ -201,5 +204,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&!dlg.open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName||'')){e.preventDefault();fire('p-search')}
 });
+const fixBars=()=>document.querySelectorAll('.bar i').forEach(i=>{const w=i.style.width;if(w)i.style.setProperty('width',w,'important')});
+const r2=render;render=()=>{r2();fixBars()};
 render();
 })();

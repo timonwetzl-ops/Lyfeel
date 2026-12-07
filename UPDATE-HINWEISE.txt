@@ -42,6 +42,9 @@ NEU
 - Termine duplizieren.
 
 FEHLER BEHOBEN
+- Dunkler Modus: Fenster, Karten und Kopfzeile waren hell, die Schrift aber auch hell (falsche Farbzuordnung der Farbwelten in ext.js, --surface bekam die Akzentfarbe). Jetzt lesbar im hellen und dunklen Modus.
+- Fortschrittsbalken in Listen zeigten nur einen Strich statt des echten Fortschritts.
+- Schwarze Termine waren im dunklen Modus kaum zu sehen.
 - Tages-, 3-Tage- und Wochenansicht im Kalender stürzte ab (doppelte Datumsumwandlung in ext.js). Jetzt behoben.
 
 NEUE DATEI

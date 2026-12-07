@@ -79,7 +79,7 @@ const PALETTES={
 };
 function applyLook(){const c=cfg(),r=document.documentElement,systemDark=!!(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches),dark=c.theme==='dark'||(c.theme==='auto'&&systemDark),p=PALETTES[c.palette]||PALETTES.mono,v=dark?p.dark:p.light;
   r.setAttribute('data-theme',dark?'dark':'light');
-  ['--bg','--fg','--mut','--line','--soft','--surface','--brand'].forEach((k,i)=>r.style.setProperty(k,v[i]));
+  [['--bg',0],['--fg',1],['--mut',2],['--line',3],['--soft',4],['--surface',4],['--brand',5]].forEach(([k,i])=>r.style.setProperty(k,v[i]));
   r.style.setProperty('--fs',c.fs+'px');r.style.setProperty('--accent',v[5]);r.style.setProperty('--home-accent',v[5]);r.style.setProperty('--home-accent-soft',v[4]);document.querySelector('meta[name="theme-color"]')?.setAttribute('content',v[0]);
 }
 if(window.matchMedia){const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener?.('change',()=>{if(cfg().theme==='auto')applyLook()})}
