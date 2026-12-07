@@ -4,8 +4,8 @@ const refresh=()=>{if(view==='fam')render()};
 const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.'};
 const bad=m=>{throw new Error('!'+m)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-act="c-retry"]'))location.reload()});
-const fail=e=>{
-  C.err=ERR[e&&e.code]||(e&&e.message&&e.message[0]==='!'?e.message.slice(1):'Das hat nicht geklappt. Versuche es noch einmal.');
+const fail=e=>{console.warn(e);
+  C.err=ERR[e&&e.code]||(e&&e.code?'Das hat nicht geklappt ('+e.code+').':'')||(e&&e.message&&e.message[0]==='!'?e.message.slice(1):'Das hat nicht geklappt. Versuche es noch einmal.');
   if(window.lyfeelGateRefresh&&$('#gate')&&!C.user){window.lyfeelGateRefresh()}
   else if(dlg.open){let p=dlg.querySelector('.err');if(!p){p=document.createElement('p');p.className='err';dlg.prepend(p)}p.textContent=C.err}else refresh();
 };
@@ -55,7 +55,7 @@ async function social(kind){
   if(kind==='google'){pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'})}
   else{pr=new U.OAuthProvider('apple.com');pr.addScope('email');pr.addScope('name');pr.setCustomParameters({locale:'de_DE'})}
   try{const r=await U.signInWithPopup(au,pr);await ensureUser(r.user);refresh()}
-  catch(e){if(e&&e.code==='auth/popup-blocked'){await U.signInWithRedirect(au,pr);return}throw e}
+  catch(e){if(e&&e.code==='auth/popup-blocked')bad('Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und tippe nochmal.');throw e}
 }
 /* ---------- Anmelde-Bildschirm (Pflicht) ---------- */
 let gMode='login';
@@ -87,9 +87,13 @@ const ban0=t=>{if($('#ban'))return;const b=document.createElement('div');b.id='b
 const applyRemote=j=>{localStorage.setItem(KEY,j);const o=JSON.parse(j);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,EMPTY(),o)};
 async function startSync(u){
   const local=localStorage.getItem(KEY)||'',owner=localStorage.getItem(OWN);
-  let remote;
-  try{const s=await getDoc(DATA(u.uid));remote=s.exists()?s.data().json:null}catch(e){remote=undefined}
+  gateMsg0('Angemeldet als '+(u.displayName||u.email||'')+'. Deine Daten werden geladen …');
+  let remote,why='';
+  try{const s=await Promise.race([getDoc(DATA(u.uid)),new Promise((_,j)=>setTimeout(()=>j({code:'timeout'}),15000))]);remote=s.exists()?s.data().json:null}
+  catch(e){remote=undefined;why=e&&e.code||'';console.warn('Laden',e)}
+  if(why==='permission-denied'){gateMsg('Angemeldet, aber Firebase lässt LYFEEL deine Daten nicht lesen. Bitte veröffentliche die neuen Regeln in der Firebase-Konsole (Firestore › Regeln) und versuche es dann nochmal.',true,true);return}
   if(remote===undefined){ /* offline */
+    if(owner!==u.uid){gateMsg('Deine Daten konnten nicht geladen werden'+(why?' ('+why+')':'')+'. Prüfe deine Internetverbindung und versuche es nochmal.',true,true);return}
     if(owner!==u.uid){gateMsg('Bitte verbinde dich einmal mit dem Internet, damit LYFEEL deine Daten laden kann.',true);return}
   }else if(remote===null){ /* erstes Mal: lokale Daten hochladen, aber nie die eines anderen Kontos */
     if(owner&&owner!==u.uid){localStorage.removeItem(KEY);localStorage.setItem(OWN,u.uid);location.reload();return}
@@ -106,7 +110,7 @@ async function startSync(u){
 }
 let hadUser=false;
 U.onAuthStateChanged(au,u=>{
-  if(u){if(!hadUser){hadUser=true;startSync(u)}}
+  if(u){if(!hadUser){hadUser=true;startSync(u).catch(e=>{console.warn(e);gateMsg("Da ist etwas schiefgelaufen ("+((e&&(e.code||e.message))||"unbekannt")+").",true,true)})}}
   else{if(hadUser){unsubData();syncUid=null;localStorage.removeItem(KEY);localStorage.removeItem(OWN);location.reload();return}showGate()}
 
   uu();stopF();Object.assign(C,{user:u,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],ready:true});
@@ -114,7 +118,8 @@ U.onAuthStateChanged(au,u=>{
   refresh();
 });
 
-function gateMsg(t,retry){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="err">${esc(t)}</p>${retry?'<button class="gate-main" data-act="c-retry">Nochmal versuchen</button>':''}</div>`}
+function gateMsg0(t){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="sub">${esc(t)}</p></div>`}
+function gateMsg(t,retry,out){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="err">${esc(t)}</p>${retry?'<button class="gate-main" data-act="c-retry">Nochmal versuchen</button>':''}${out?'<button class="gate-link" data-act="c-out">Abmelden</button>':''}</div>`}
 async function newFam(n){if(!n)bad('Bitte gib einen Namen ein.');
   let code;for(let i=0;i<30&&!code;i++){const c=String(Math.floor(Math.random()*10000)).padStart(4,'0');if(!(await getDoc(D('codes',c))).exists())code=c}
   if(!code)bad('Gerade ist kein Code frei.');
