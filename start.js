@@ -1,7 +1,7 @@
 /* LYFEEL – Ersteinrichtung nach der Anmeldung (Schritt für Schritt).
    Wird von cloud.js gestartet, sobald jemand angemeldet ist und S.onb noch fehlt. */
 (()=>{
-const USES=[['school','Schule'],['fam','Familie'],['work','Arbeit'],['life','Alltag'],['money','Finanzen'],['trips','Reisen']];
+const USES=[['school','Schule'],['fam','Familie'],['work','Arbeit'],['life','Alltag'],['cal','Kalender'],['money','Finanzen'],['trips','Reisen']];
 const OPTIONAL=['school','fam','money','trips'];
 const NAV_AREAS=[['today','Home'],['cal','Kalender'],['tasks','Aufgaben'],['fam','Familie'],['notes','Notizen'],['rem','Erinnerungen'],['school','Schule'],['money','Finanzen'],['trips','Urlaub'],['focus','Fokus'],['bday','Geburtstage'],['docs','Dateien']];
 const NAV_MAX=5;
