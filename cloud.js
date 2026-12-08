@@ -55,7 +55,7 @@ async function social(kind){
   if(kind==='google'){pr=new U.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'})}
   else{pr=new U.OAuthProvider('apple.com');pr.addScope('email');pr.addScope('name');pr.setCustomParameters({locale:'de_DE'})}
   try{const r=await U.signInWithPopup(au,pr);await ensureUser(r.user);refresh()}
-  catch(e){if(e&&e.code==='auth/popup-blocked')bad('Dein Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und tippe nochmal.');throw e}
+  catch(e){if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')){await U.signInWithRedirect(au,pr);return}throw e}
 }
 /* ---------- Anmelde-Bildschirm (Pflicht) ---------- */
 let gMode='login';
