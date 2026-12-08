@@ -1,7 +1,7 @@
 // Firebase-Projekt "lyfeel-26"
 export const firebaseConfig = {
   apiKey: 'AIzaSyDUz-jl8M5h54WYnIN9k43Ror2kVPP8NCI',
-  authDomain: 'lyfeel-26.firebaseapp.com',
+  authDomain: 'lyfeel-26.web.app',
   projectId: 'lyfeel-26',
   storageBucket: 'lyfeel-26.firebasestorage.app',
   messagingSenderId: '433293237768',
