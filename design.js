@@ -30,22 +30,22 @@ if(on){if(!(w&&w.classList.contains('dock'))){const t=document.querySelector('.c
 else if(w&&w.classList.contains('dock')){w.classList.remove('dock','open');const p=w.querySelector('.calf-pan');if(p)p.style.left=''}}
 /* Liquid Glass: Glas-Linse mit Feder-Physik. Sie streckt sich beim Bewegen wie ein Tropfen,
    hebt sich beim Antippen an und folgt beim Ziehen dem Finger. */
-const LG={x:0,w:60,vx:0,vw:0,tx:0,tw:60,l:1,raf:0,drag:null,init:false,ro:null};
+const LG={pop:0,x:0,w:60,vx:0,vw:0,tx:0,tw:60,l:1,raf:0,drag:null,init:false,ro:null};
 function lgEl(){const n=document.querySelector('nav');if(!n)return null;let p=n.querySelector('.lgpill');if(get('navstyle')!=='liquid'){if(p)p.remove();return null}
 if(!p){p=document.createElement('i');p.className='lgpill';n.prepend(p);LG.init=false}
 if(!LG.ro&&window.ResizeObserver){LG.ro=new ResizeObserver(()=>{try{pill()}catch(x){}});LG.ro.observe(n)}return {n,p}}
 function lgTick(){const e=lgEl();if(!e){LG.raf=0;return}
 LG.vx=(LG.vx+(LG.tx-LG.x)*0.11)*0.72;LG.vw=(LG.vw+(LG.tw-LG.w)*0.11)*0.72;LG.x+=LG.vx;LG.w+=LG.vw;
-const sp=Math.abs(LG.vx),lt=LG.drag?1.16:1+Math.min(.1,sp/40);LG.l+=(lt-LG.l)*.22;
+const sp=Math.abs(LG.vx),pop=performance.now()-LG.pop<320,lt=LG.drag?1.3:pop?1.34:1+Math.min(.1,sp/40);LG.l+=(lt-LG.l)*.22;
 const sx=LG.l*(1+Math.min(.3,sp/50)),sy=LG.l*(1-Math.min(.18,sp/85));
-e.p.style.width=LG.w+'px';e.p.style.transform=`translateX(${LG.x}px) scale(${sx},${sy})`;e.p.classList.toggle('lift',!!LG.drag||sp>2);
-const still=!LG.drag&&Math.abs(LG.tx-LG.x)<.3&&Math.abs(LG.tw-LG.w)<.3&&sp<.05&&Math.abs(LG.l-1)<.003;
+e.p.style.width=LG.w+'px';e.p.style.transform=`translateX(${LG.x}px) scale(${sx},${sy})`;e.p.classList.toggle('lift',!!LG.drag||sp>2||pop);
+const still=!LG.drag&&!pop&&Math.abs(LG.tx-LG.x)<.3&&Math.abs(LG.tw-LG.w)<.3&&sp<.05&&Math.abs(LG.l-1)<.003;
 if(still){LG.x=LG.tx;LG.w=LG.tw;LG.l=1;e.p.style.width=LG.w+'px';e.p.style.transform=`translateX(${LG.x}px)`;e.p.classList.remove('lift');LG.raf=0;return}
 LG.raf=requestAnimationFrame(lgTick)}
 const lgRun=()=>{if(!LG.raf)LG.raf=requestAnimationFrame(lgTick)};
-function pill(){const e=lgEl();if(!e)return;const b=e.n.querySelector('button.on');if(!b){e.p.style.opacity='0';return}e.p.style.opacity='1';LG.tx=b.offsetLeft;LG.tw=b.offsetWidth;
+function pill(){const e=lgEl();if(!e)return;const b=e.n.querySelector('button.on');if(!b){e.p.style.opacity='0';return}e.p.style.opacity='1';if(LG.init&&Math.abs(LG.tx-b.offsetLeft)>2)LG.pop=performance.now();LG.tx=b.offsetLeft;LG.tw=b.offsetWidth;
 if(!LG.init){LG.x=LG.tx;LG.w=LG.tw;LG.init=true;e.p.style.width=LG.w+'px';e.p.style.transform=`translateX(${LG.x}px)`;return}lgRun()}
-document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('nav'))return;const e=lgEl();if(!e)return;LG.drag={x0:ev.clientX,moved:false};lgRun()});
+document.addEventListener('pointerdown',ev=>{if(!ev.target.closest('nav'))return;const e=lgEl();if(!e)return;LG.drag={x0:ev.clientX,moved:false};LG.pop=performance.now();lgRun()});
 document.addEventListener('pointermove',ev=>{if(!LG.drag)return;const e=lgEl();if(!e)return;if(!LG.drag.moved&&Math.abs(ev.clientX-LG.drag.x0)<6)return;LG.drag.moved=true;const r=e.n.getBoundingClientRect();LG.tx=Math.max(5,Math.min(r.width-LG.tw-5,ev.clientX-r.left-LG.tw/2));lgRun()});
 const lgUp=()=>{const d=LG.drag;LG.drag=null;if(!d)return;const e=lgEl();if(!e)return;if(!d.moved){lgRun();return}
 const cx=LG.tx+LG.tw/2;let best=null,bd=1e9;e.n.querySelectorAll('button').forEach(b=>{const c=b.offsetLeft+b.offsetWidth/2;if(Math.abs(c-cx)<bd){bd=Math.abs(c-cx);best=b}});
@@ -94,7 +94,7 @@ html[data-navstyle=liquid] nav button.on{opacity:1;color:var(--accent,var(--fg))
 .lgpill{position:absolute;top:5px;bottom:5px;left:0;width:60px;border-radius:999px;background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 1px rgba(255,255,255,.06),inset 0 0 0 .5px rgba(255,255,255,.16);pointer-events:none;z-index:1;transform-origin:center;will-change:transform,width;transition:background .35s,box-shadow .35s,top .35s,bottom .35s}
 .lgpill.lift{background:rgba(255,255,255,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 .5px rgba(255,255,255,.32),0 10px 26px rgba(0,0,0,.32)}
 html[data-theme=light] .lgpill{background:rgba(255,255,255,.78);box-shadow:inset 0 1px 0 #fff,0 2px 10px rgba(20,24,60,.10)}html[data-theme=light] .lgpill.lift{background:rgba(255,255,255,.95);box-shadow:inset 0 1px 0 #fff,0 10px 26px rgba(20,24,60,.2)}
-html.nav-mini[data-navstyle=liquid] nav{width:min(300px,calc(100% - 32px))}html.nav-mini[data-navstyle=liquid] nav button span{display:none}
+html[data-navstyle=liquid] nav button svg{transition:transform .4s cubic-bezier(.3,1.7,.5,1)}html[data-navstyle=liquid] nav button.on svg{transform:scale(1.14)}html[data-navstyle=liquid] nav button:active svg{transform:scale(1.28)}html.nav-mini[data-navstyle=liquid] nav{width:min(300px,calc(100% - 32px))}html.nav-mini[data-navstyle=liquid] nav button span{display:none}
 html[data-navstyle=liquid] main{padding-bottom:120px!important}
 html[data-navstyle=liquid] header{margin:10px 12px 0;border-radius:999px;border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 .5px rgba(255,255,255,.12)}
 html[data-navstyle=liquid][data-theme=light] header{box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgba(20,24,60,.08)}
