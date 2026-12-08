@@ -120,7 +120,7 @@ const evRow=e=>e.school?`<button class="row go" data-act="x-openSchool" data-id=
 const dateOnly=s=>new Date(s+'T12:00:00');
 const addRepeat=(s,repeat,baseDay,baseMonth)=>{const d=dateOnly(s);if(repeat==='daily')d.setDate(d.getDate()+1);else if(repeat==='weekly')d.setDate(d.getDate()+7);else if(repeat==='monthly'){d.setDate(1);d.setMonth(d.getMonth()+1);d.setDate(Math.min(baseDay,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()))}else if(repeat==='yearly'){d.setDate(1);d.setFullYear(d.getFullYear()+1);d.setMonth(baseMonth);d.setDate(Math.min(baseDay,new Date(d.getFullYear(),baseMonth+1,0).getDate()))}return iso(d)};
 const eventOccurs=(e,d)=>{if(!e.d)return false;const span=Math.max(0,Math.round((dateOnly(e.endD||e.d)-dateOnly(e.d))/86400000)),base=dateOnly(e.d),baseDay=base.getDate(),baseMonth=base.getMonth();let start=e.d;for(let i=0;i<5000&&start<=d;i++){const finish=dateOnly(start);finish.setDate(finish.getDate()+span);const end=iso(finish);if(d>=start&&d<=end)return !e.until||start<=e.until;if(!e.repeat||e.repeat==='none')return false;const next=addRepeat(start,e.repeat,baseDay,baseMonth);if(next<=start)return false;start=next}return false};
-const evsOn=d=>[...S.events.filter(e=>eventOccurs(e,d)&&(!window.lyCalOn||lyCalOn(e))).map(e=>({...e,d,occurrenceDate:d})),...S.school.filter(x=>x.d===d&&!x.done).map(x=>({id:x.id,t:(x.f?x.f+' · ':'')+x.t,d,time:'',c:'#6d72a8',school:true})),...(S.bdays||[]).filter(b=>b.m===+d.slice(5,7)&&b.d===+d.slice(8,10)).map(b=>({id:b.id,t:b.n+' ('+b.k+(b.y?', '+(+d.slice(0,4)-b.y)+'.':'')+')',d,time:'',c:'#a05a2c',bday:true}))].sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const evsOn=d=>[...S.events.filter(e=>eventOccurs(e,d)&&(!window.lyCalOn||lyCalOn(e))).map(e=>({...e,d,occurrenceDate:d})),...S.school.filter(x=>x.d===d&&!x.done).map(x=>({id:x.id,t:(x.f?x.f+' · ':'')+x.t,d,time:'',c:'#6d72a8',school:true})),...(S.bdays||[]).filter(b=>b.m===+d.slice(5,7)&&b.d===+d.slice(8,10)).map(b=>({id:b.id,t:b.n+' ('+b.k+(b.y?', '+(+d.slice(0,4)-b.y)+'.':'')+')',d,time:'',c:'#a05a2c',bday:true})),...(window.lyCalExtra?lyCalExtra(d):[])].filter(e=>!window.lyCalShow||lyCalShow(e)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
 const taskRow=t=>`<div class="row ${t.done?'done':''}"><button class="chk" aria-label="Erledigt umschalten" data-act="tog" data-id="${t.id}">${t.done?'✓':''}</button><div><b>${esc(t.t)}</b><small>${t.d?'fällig '+new Date(t.d+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'short'}):'ohne Datum'}</small></div><span class="tag ${t.p==1?'hi':''}">${PRIO[t.p]}</span><button class="x" aria-label="Aufgabe löschen" data-act="delTask" data-id="${t.id}">×</button></div>`;
 
 function vToday(){
@@ -242,7 +242,7 @@ render();
 <script src="visual-refresh.js"></script>
 <script src="lesbar.js"></script>
 <script src="start.js"></script>
-<script src="kalender.js"></script>
+<script src="kalender.js"></script><script src="kalenderfilter.js"></script>
 <script type="module" src="cloud.js"></script>
 </body>
 </html>
