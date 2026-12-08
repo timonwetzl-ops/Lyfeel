@@ -8,13 +8,13 @@ const SITE='6LdyhEIuAAAAAFzGUxRHHXhUt2ayOcHwiUIzEg7j';
 const MODELS=['gemini-3.5-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-flash-lite-latest'];
 const RULES='Du bist der freundliche Assistent der Planer-App LYFEEL. Die Nutzer können Kinder und Jugendliche sein. Antworte immer auf Deutsch, kurz, klar und altersgerecht. Hilf beim Planen von Terminen, Aufgaben, Schule und Lernen. Bei Hausaufgaben erklärst du Schritt für Schritt und stellst Rückfragen, aber du gibst keine fertigen Lösungen zum Abschreiben. Keine Inhalte für Erwachsene, keine Gewalt, nichts Gefährliches. Frage nie nach persönlichen Daten wie Adresse, Telefonnummer oder Passwörtern. Wenn jemand traurig ist, Angst hat oder gemobbt wird, sei einfühlsam und ermutige, mit Eltern oder einer Vertrauensperson zu sprechen; die Nummer gegen Kummer erreicht man kostenlos unter 116 111.';
 const T={termin:'Termin',aufgabe:'Aufgabe',schule:'Schule',erinnerung:'Erinnerung'};
-let K=null,busy=false,chat=[],qa=null,err='',note='';
+/* Pro Person und Tag: Nachricht 1-10 bestes Modell, ab 11 eins runter, ab 21 noch eins usw. */const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;let K=null,busy=false,chat=[],qa=null,err='',note='';
 async function load(){if(K)return K;const [A,C,I]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-app-check.js'),import(V+'firebase-ai.js')]);
 const app=A.getApps().find(a=>a.name==='lyfeel-ki')||A.initializeApp(CFG,'lyfeel-ki');
 try{C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE),isTokenAutoRefreshEnabled:true})}catch(e){}
 K={I,ai:I.getAI(app,{backend:new I.GoogleAIBackend()})};return K}
 async function ask(prompt,json){const k=await load();let last;
-for(const m of MODELS){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:RULES,generationConfig:json?{responseMimeType:'application/json'}:{maxOutputTokens:900}});const r=await g.generateContent(prompt);return r.response.text()}
+const n=kiUsed()+1;S.kiUse={d:iso(new Date()),n};save();const start=Math.min(Math.floor((n-1)/10),MODELS.length-1);for(const m of MODELS.slice(start)){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:RULES,generationConfig:json?{responseMimeType:'application/json'}:{maxOutputTokens:900}});const r=await g.generateContent(prompt);return r.response.text()}
 catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
 const today=()=>{const n=new Date();return n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+iso(n)+')'};
 /* Nur Termine, Aufgaben und Schule der nächsten 14 Tage – keine Geburtstage, keine Familie */
@@ -34,7 +34,7 @@ else if(o.typ==='erinnerung'){S.rem=S.rem||[];S.rem.push({id:uid(),t,d:d||iso(ne
 else S.tasks.push({id:uid(),t,d,p:2,done:false});save()}
 const a0=views.ai;
 views.ai=()=>{let old='';try{old=a0().replace(back('Assistent'),'')}catch(e){}
-return back('Assistent')+`<p class='sub'>Dein KI-Helfer für Termine, Aufgaben und Schule. Deine Eingaben gehen an Google Gemini – gib keine persönlichen Daten wie Adresse oder Telefonnummer ein.</p>`
+return back('Assistent')+`<p class='sub'>Dein KI-Helfer für Termine, Aufgaben und Schule. Deine Eingaben gehen an Google Gemini – gib keine persönlichen Daten wie Adresse oder Telefonnummer ein.</p><p class='sub' style='font-size:12px'>Heute ${kiUsed()} KI-Nachrichten. Die ersten 10 am Tag laufen mit der besten KI, danach mit einer einfacheren, damit das Gratis-Kontingent für alle reicht.</p>`
 +`<h2>Schnell eintragen</h2><div class='ki-quick'><input id='ki-q' placeholder='z. B. Mathe-Test nächsten Dienstag' autocomplete='off'><button class='add pri' data-act='ki-quick'>${busy==='q'?'Moment …':'Eintragen'}</button></div>`
 +(qa?`<div class='ki-prev'><small>${T[qa.typ]||'Aufgabe'}</small><b>${esc(qa.titel||'')}</b><span>${[qa.fach,qa.typ==='schule'?qa.art:'',qa.datum?nice(qa.datum):'ohne Datum',qa.uhrzeit].filter(Boolean).map(esc).join(' · ')}</span><div class='btns'><button data-act='ki-no'>Verwerfen</button><button class='pri' data-act='ki-ok'>Ja, eintragen</button></div></div>`:'')
 +(note?`<p class='ki-done'>${esc(note)}</p>`:'')
