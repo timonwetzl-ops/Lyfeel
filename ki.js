@@ -5,7 +5,7 @@
 const V='https://www.gstatic.com/firebasejs/12.8.0/';
 const CFG={apiKey:'AIzaSyCIYcu6qWQBcgbU8fSIPN5B08fFCkXSgRA',authDomain:'lyfeel-ki.firebaseapp.com',projectId:'lyfeel-ki',storageBucket:'lyfeel-ki.firebasestorage.app',messagingSenderId:'926208583819',appId:'1:926208583819:web:5a514763d7f66215cc0c8e'};
 const SITE='6LdyhEIuAAAAAFzGUxRHHXhUt2ayOcHwiUIzEg7j';
-const MODELS=['gemini-3-flash-preview','gemini-flash-latest','gemini-flash-lite-latest'];
+const MODELS=['gemini-3.5-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-flash-lite-latest'];
 const RULES='Du bist der freundliche Assistent der Planer-App LYFEEL. Die Nutzer können Kinder und Jugendliche sein. Antworte immer auf Deutsch, kurz, klar und altersgerecht. Hilf beim Planen von Terminen, Aufgaben, Schule und Lernen. Bei Hausaufgaben erklärst du Schritt für Schritt und stellst Rückfragen, aber du gibst keine fertigen Lösungen zum Abschreiben. Keine Inhalte für Erwachsene, keine Gewalt, nichts Gefährliches. Frage nie nach persönlichen Daten wie Adresse, Telefonnummer oder Passwörtern. Wenn jemand traurig ist, Angst hat oder gemobbt wird, sei einfühlsam und ermutige, mit Eltern oder einer Vertrauensperson zu sprechen; die Nummer gegen Kummer erreicht man kostenlos unter 116 111.';
 const T={termin:'Termin',aufgabe:'Aufgabe',schule:'Schule',erinnerung:'Erinnerung'};
 let K=null,busy=false,chat=[],qa=null,err='',note='';
@@ -15,7 +15,7 @@ try{C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE),i
 K={I,ai:I.getAI(app,{backend:new I.GoogleAIBackend()})};return K}
 async function ask(prompt,json){const k=await load();let last;
 for(const m of MODELS){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:RULES,generationConfig:json?{responseMimeType:'application/json'}:{maxOutputTokens:900}});const r=await g.generateContent(prompt);return r.response.text()}
-catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable/i.test(String(e&&e.message)))break}}throw last}
+catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
 const today=()=>{const n=new Date();return n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+iso(n)+')'};
 /* Nur Termine, Aufgaben und Schule der nächsten 14 Tage – keine Geburtstage, keine Familie */
 function ctx(){const end=new Date();end.setDate(end.getDate()+14);const e=iso(end),ev=[];
