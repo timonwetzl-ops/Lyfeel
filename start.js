@@ -8,7 +8,7 @@ const NAV_MAX=5;
 let D0=null,step=0;
 
 const has=k=>D0.use.includes(k);
-const steps=()=>['name','use',...(has('school')?['school']:[]),...(has('fam')?['fam']:[]),...(has('money')?['money']:[]),...(has('school')||has('work')?['focus']:[]),'nav','look','notify','bday'];
+const steps=()=>['name','use',...(has('school')?['school']:[]),...(has('fam')?['fam']:[]),...(has('money')?['money']:[]),...(has('school')||has('work')?['focus']:[]),'nav','look','notify','hol','bday'];
 const CATS=['Essen','Freizeit','Schule','Mobilität','Sonstiges'];
 const FOCUS=[25,45,60,90];const SUBJ=['Mathe','Deutsch','Englisch','Französisch','Latein','Spanisch','Biologie','Chemie','Physik','Geschichte','Geografie','Sozialkunde','Ethik','Religion','Kunst','Musik','Sport','Informatik','Wirtschaft','Technik'];const subjList=()=>(D0.subjects||'').split(/[,;\u000a]+/).map(x=>x.trim()).filter(Boolean);const isS=x=>SUBJ.some(n=>n.toLowerCase()===x.toLowerCase());
 const FIRST=[['cal_next','Termine'],['tk_today','Aufgaben'],['sc','Schule']];
@@ -21,7 +21,7 @@ function collect(){
   const s=steps()[step];
   if(s==='name'){D0.name=val('ob-name');D0.bday=val('ob-bday')}
   if(s==='school'){D0.grade=val('ob-grade');D0.subjects=[...subjList().filter(isS),val('ob-subj')].filter(Boolean).join(', ')}
-  if(s==='fam'){D0.famName=val('ob-fname');D0.famCode=val('ob-fcode')}
+  if(s==='hol')D0.land=val('ob-land');if(s==='fam'){D0.famName=val('ob-fname');D0.famCode=val('ob-fcode')}
   if(s==='money')CATS.forEach(c=>{D0.bud[c]=val('ob-b-'+c)});
   if(s==='bday')D0.people=D0.people.map((p,i)=>({n:val('ob-pn'+i),date:val('ob-pd'+i)}));
 }
@@ -61,7 +61,7 @@ function body(){
     return `<h2>Erinnerungen</h2><p class="sub">Soll LYFEEL dir Mitteilungen schicken, wenn eine Erinnerung fällig ist?</p>
     ${ok?`<div class="chips ob-chips">${chip(D0.notify===true,'ob-notify','yes','Ja, gerne')}${chip(D0.notify===false,'ob-notify','no','Nein, danke')}</div>`:'<p class="err">Auf diesem Gerät kann der Browser keine Mitteilungen anzeigen. Auf dem iPhone geht das, wenn du LYFEEL über „Teilen“ › „Zum Home-Bildschirm“ hinzufügst.</p>'}
     ${D0.notifyMsg?`<p class="sub">${esc(D0.notifyMsg)}</p>`:''}<p class="sub">Mitteilungen kommen, solange LYFEEL geöffnet ist oder im Hintergrund läuft.</p>`}
-  if(s==='bday'){const pick='contacts' in navigator&&'ContactsManager' in window;
+  if(s==='hol')return `<h2>Feiertage</h2><p class="sub">In welchem Bundesland wohnst du? Dann zeigt LYFEEL die richtigen Feiertage im Kalender. Das kannst du später im Kalender-Menü ändern.</p><label>Bundesland<select id="ob-land">${(window.lyLands||[['SN','Sachsen']]).map(([k,n])=>`<option value="${k}" ${k===(D0.land||'SN')?'selected':''}>${n}</option>`).join('')}</select></label>`;if(s==='bday'){const pick='contacts' in navigator&&'ContactsManager' in window;
     return `<h2>Geburtstage deiner Leute</h2><p class="sub">Trag Familie und Freunde ein, dann erinnert dich LYFEEL rechtzeitig. Geht auch später unter Mehr › Geburtstage.</p>
     ${D0.people.map((p,i)=>`<div class="ob-person"><input id="ob-pn${i}" value="${esc(p.n)}" placeholder="Name" aria-label="Name"><input id="ob-pd${i}" type="date" value="${esc(p.date)}" aria-label="Geburtstag"><button class="x" data-act="ob-pdel" data-k="${i}" aria-label="Entfernen">×</button></div>`).join('')}
     <div class="chips ob-chips"><button data-act="ob-padd">+ Person</button>${pick?'<button data-act="ob-contacts">Aus Kontakten wählen</button>':''}</div>`}
@@ -101,7 +101,7 @@ async function finish(){
   S.bdays=S.bdays||[];
   if(D0.bday){const b=md(D0.bday);S.bdays=S.bdays.filter(x=>!x.me);S.bdays.push({id:uid(),n:D0.name,k:'Geburtstag',y:b.y,m:b.m,d:b.d,note:'Das bin ich',me:true});S.profile={...(S.profile||{}),bday:D0.bday}}
   D0.people.filter(p=>p.n&&p.date).forEach(p=>{const b=md(p.date);S.bdays.push({id:uid(),n:p.n,k:'Geburtstag',y:b.y,m:b.m,d:b.d,note:''})});
-  S.onb=true;save();
+  if(D0.land&&window.lyHolSet)lyHolSet({on:true,land:D0.land});S.onb=true;save();
   dlg.innerHTML='<div class="ob"><h2>Fertig!</h2><p class="sub">LYFEEL wird eingerichtet …</p></div>';
   try{if(window.lyfeelFlush)await window.lyfeelFlush()}catch(e){}
   location.reload();
