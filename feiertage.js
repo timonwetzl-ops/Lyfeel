@@ -9,10 +9,10 @@ const easter=y=>{const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%
 const plus=(dt,n)=>{const x=new Date(dt);x.setDate(x.getDate()+n);return iso(x)};
 const cache={};
 const list=(y,land)=>{const key=y+land;if(cache[key])return cache[key];const E=easter(y),f=s=>y+'-'+s;const bb=new Date(y,10,22,12);while(bb.getDay()!==3)bb.setDate(bb.getDate()-1);
-const all=[['Neujahr',f('01-01')],['Heilige Drei Könige',f('01-06'),'BW BY ST'],['Internationaler Frauentag',f('03-08'),'BE MV'],['Karfreitag',plus(E,-2)],['Ostersonntag',iso(E),'BB'],['Ostermontag',plus(E,1)],['Tag der Arbeit',f('05-01')],['Christi Himmelfahrt',plus(E,39)],['Pfingstsonntag',plus(E,49),'BB'],['Pfingstmontag',plus(E,50)],['Fronleichnam',plus(E,60),'BW BY HE NW RP SL'],['Mariä Himmelfahrt',f('08-15'),'SL'],['Weltkindertag',f('09-20'),'TH'],['Tag der Deutschen Einheit',f('10-03')],['Reformationstag',f('10-31'),'BB HB HH MV NI SN ST SH TH'],['Allerheiligen',f('11-01'),'BW BY NW RP SL'],['Buß- und Bettag',iso(bb),'SN'],['1. Weihnachtstag',f('12-25')],['2. Weihnachtstag',f('12-26')]];
+const all=[['Neujahr',f('01-01')],['Heilige Drei Könige',f('01-06'),'BW BY ST'],['Internationaler Frauentag',f('03-08'),'BE MV'],['Karfreitag',plus(E,-2)],['Ostersonntag',iso(E),'BB'],['Ostermontag',plus(E,1)],['Tag der Arbeit',f('05-01')],['Christi Himmelfahrt',plus(E,39)],['Pfingstsonntag',plus(E,49),'BB'],['Pfingstmontag',plus(E,50)],['Fronleichnam',plus(E,60),'BW BY HE NW RP SL'],['Mariä Himmelfahrt',f('08-15'),'SL'],['Weltkindertag',f('09-20'),'TH'],['Tag der Deutschen Einheit',f('10-03')],['Reformationstag',f('10-31'),'BB HB HH MV NI SN ST SH TH'],['Allerheiligen',f('11-01'),'BW BY NW RP SL'],['Buß- und Bettag',iso(bb),'SN'],['Heiligabend',f('12-24')],['1. Weihnachtstag',f('12-25')],['2. Weihnachtstag',f('12-26')],['Silvester',f('12-31')]];
 const o={};all.filter(x=>!x[2]||x[2].split(' ').includes(land)).forEach(x=>{o[x[1]]=x[0]});return cache[key]=o};
 const name=d=>{const h=H();if(!h.on)return '';return list(+d.slice(0,4),h.land)[d]||''};
-window.lyHoliday=name;
+window.lyHoliday=name;window.lyLands=LAND;window.lyHolSet=setH;
 const p0=window.lyCalExtra;
 window.lyCalExtra=d=>{const r=p0?p0(d):[];const n=name(d);return n?[{id:'hol-'+d,t:n,d,time:'',c:'#b45309',hol:true},...r]:r};
 const s0=window.lyCalShow;
@@ -23,6 +23,6 @@ window.lyHolRow=()=>{const h=H();return `<button class='calf-row' data-act='calf
 document.addEventListener('click',e=>{if(e.target.closest(`[data-act='calf-hol']`))setH({on:!H().on})},true);
 document.addEventListener('change',e=>{if(e.target.id!=='calf-land')return;setH({land:e.target.value});render();const s=e.target.closest('.calf-land'),p=s&&s.previousElementSibling,sm=p&&p.querySelector('small');if(sm)sm.textContent=landName(e.target.value)});
 /* Tippen auf einen Feiertag zeigt kurz den Namen */
-document.addEventListener('click',e=>{const b=e.target.closest(`[data-act='x-editEv'][data-id^='hol-']`);if(!b)return;e.stopImmediatePropagation();e.preventDefault();const d=b.dataset.id.slice(4);open(`<h2>${esc(name(d))}</h2><p class='sub'>${nice(d)} · gesetzlicher Feiertag in ${landName(H().land)}</p><div class='btns'><button class='pri' data-act='close'>OK</button></div>`)},true);
+document.addEventListener('click',e=>{const b=e.target.closest(`[data-act='x-editEv'][data-id^='hol-']`);if(!b)return;e.stopImmediatePropagation();e.preventDefault();const d=b.dataset.id.slice(4);open(`<h2>${esc(name(d))}</h2><p class='sub'>${nice(d)} · ${['Heiligabend','Silvester'].includes(name(d))?'kein gesetzlicher Feiertag, aber oft ab mittags frei':'gesetzlicher Feiertag in '+landName(H().land)}</p><div class='btns'><button class='pri' data-act='close'>OK</button></div>`)},true);
 const st=document.createElement('style');st.textContent=`.calf-land{display:block;margin:2px 0 6px 38px;font-size:12px;color:var(--mut)}.calf-land select{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);font:inherit;font-size:14px}`;document.head.appendChild(st);
 })();
