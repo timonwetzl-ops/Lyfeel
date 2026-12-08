@@ -10,7 +10,7 @@ let D0=null,step=0;
 const has=k=>D0.use.includes(k);
 const steps=()=>['name','use',...(has('school')?['school']:[]),...(has('fam')?['fam']:[]),...(has('money')?['money']:[]),...(has('school')||has('work')?['focus']:[]),'nav','look','notify','bday'];
 const CATS=['Essen','Freizeit','Schule','Mobilität','Sonstiges'];
-const FOCUS=[25,45,60,90];
+const FOCUS=[25,45,60,90];const SUBJ=['Mathe','Deutsch','Englisch','Französisch','Latein','Spanisch','Biologie','Chemie','Physik','Geschichte','Geografie','Sozialkunde','Ethik','Religion','Kunst','Musik','Sport','Informatik','Wirtschaft','Technik'];const subjList=()=>(D0.subjects||'').split(/[,;\u000a]+/).map(x=>x.trim()).filter(Boolean);const isS=x=>SUBJ.some(n=>n.toLowerCase()===x.toLowerCase());
 const FIRST=[['cal_next','Termine'],['tk_today','Aufgaben'],['sc','Schule']];
 /* Foto verkleinern, damit es in die Cloud passt */
 const shrink=file=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=1400,f=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*f);c.height=Math.round(im.height*f);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let q=.75,u=c.toDataURL('image/jpeg',q);while(u.length>350000&&q>.35){q-=.1;u=c.toDataURL('image/jpeg',q)}res(u)};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(file)});
@@ -20,7 +20,7 @@ const val=id=>((document.getElementById(id)||{}).value||'').trim();
 function collect(){
   const s=steps()[step];
   if(s==='name'){D0.name=val('ob-name');D0.bday=val('ob-bday')}
-  if(s==='school'){D0.grade=val('ob-grade');D0.subjects=val('ob-subj')}
+  if(s==='school'){D0.grade=val('ob-grade');D0.subjects=[...subjList().filter(isS),val('ob-subj')].filter(Boolean).join(', ')}
   if(s==='fam'){D0.famName=val('ob-fname');D0.famCode=val('ob-fcode')}
   if(s==='money')CATS.forEach(c=>{D0.bud[c]=val('ob-b-'+c)});
   if(s==='bday')D0.people=D0.people.map((p,i)=>({n:val('ob-pn'+i),date:val('ob-pd'+i)}));
@@ -36,7 +36,7 @@ function body(){
     <div class="chips ob-chips">${USES.map(([k,n])=>chip(D0.use.includes(k),'ob-use',k,n)).join('')}</div>`;
   if(s==='school')return `<h2>Deine Schule</h2><p class="sub">Damit kennt LYFEEL deine Fächer für Hausaufgaben, Tests und Noten.</p>
     <label>Klasse oder Jahrgang<input id="ob-grade" value="${esc(D0.grade)}" placeholder="z. B. 8b"></label>
-    <label>Deine Fächer (mit Kommas trennen)<textarea id="ob-subj" rows="3" placeholder="Mathe, Deutsch, Englisch, Bio">${esc(D0.subjects)}</textarea></label>
+    <h3>Deine Fächer – tippe an, was du hast</h3><div class="chips ob-chips">${SUBJ.map(n=>{const on=subjList().some(x=>x.toLowerCase()===n.toLowerCase());return chip(on,'else if(a==='ob-focus')D0.focus=+k;else if(a==='ob-subj'){const l=subjList(),i=l.findIndex(x=>x.toLowerCase()===k.toLowerCase());if(i>=0)l.splice(i,1);else l.push(k);D0.subjects=l.join(', ')}',n,(on?'✓ ':'')+n)}).join('')}</div><label>Weitere Fächer (mit Kommas trennen)<textarea id="else if(a==='ob-focus')D0.focus=+k;else if(a==='ob-subj'){const l=subjList(),i=l.findIndex(x=>x.toLowerCase()===k.toLowerCase());if(i>=0)l.splice(i,1);else l.push(k);D0.subjects=l.join(', ')}" rows="2" placeholder="z. B. Astronomie, Darstellendes Spiel">${esc(subjList().filter(x=>!isS(x)).join(', '))}</textarea></label>
     <h3>Stundenplan (freiwillig)</h3><p class="sub">Mach ein Foto von deinem Stundenplan. Es erscheint dann im Bereich Schule.</p>
     ${D0.timetable?`<img class="tt-img" src="${D0.timetable}" alt="Dein Stundenplan">`:''}
     <label class="add" style="cursor:pointer">${D0.timetable?'Anderes Foto wählen':'Foto aufnehmen oder wählen'}<input type="file" id="ob-tt" accept="image/*" style="display:none"></label>`;
@@ -124,7 +124,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ob-mode')D0.mode=k;
   else if(a==='ob-first')D0.first=D0.first===k?'':k;
   else if(a==='ob-fam'){if(!D0.famDone)D0.fam=k}
-  else if(a==='ob-focus')D0.focus=+k;
+  else if(a==='ob-focus')D0.focus=+k;else if(a==='ob-subj'){const l=subjList(),i=l.findIndex(x=>x.toLowerCase()===k.toLowerCase());if(i>=0)l.splice(i,1);else l.push(k);D0.subjects=l.join(', ')}
   else if(a==='ob-notify'){if(k==='no'){D0.notify=false;D0.notifyMsg=''}else{
     try{const r=await Notification.requestPermission();D0.notify=r==='granted';D0.notifyMsg=r==='granted'?'Super, Mitteilungen sind erlaubt.':'Dein Browser hat Mitteilungen blockiert. Du kannst das in den Browser-Einstellungen ändern.'}catch(x){D0.notify=false}}}
   else if(a==='ob-padd')D0.people.push({n:'',date:''});
