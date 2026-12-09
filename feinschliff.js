@@ -57,6 +57,8 @@ if(D){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act^="fs-"]');if(!b)return;const a=b.dataset.act;
  if(a==='fs-fxsend'){const i=document.getElementById('fs-fxq');const t=(i&&i.value||'').trim();if(!t){i&&i.focus();return}i.value='';window.lyFeelix&&lyFeelix.open(t)}
  else if(a==='fs-fxidea'){window.lyFeelix&&lyFeelix.open(b.dataset.t)}});
+/* Foto aus dem Plus-Menü: Menü schließen, damit die Auswahl nicht hinter dem Fenster hängt */
+document.addEventListener('click',e=>{const b=e.target.closest('#dlg [data-act="k2-photo"]');if(b)setTimeout(()=>{try{if(dlg.open)dlg.close()}catch(x){}},0)},true);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&e.target.id==='fs-fxq'){e.preventDefault();const b=document.querySelector('[data-act="fs-fxsend"]');b&&b.click()}});
 
 /* ---------- Gestaltung ---------- */
@@ -87,6 +89,7 @@ const st=document.createElement('style');st.id='fs-css';st.textContent=`
 :is(#main,#dlg) input[type=range]{accent-color:var(--fs-acc)}
 /* Knopfleiste im Fenster: passt sich dem Glas an, statt als dunkler Block darüber zu liegen */
 dialog#dlg .btns{position:sticky!important;bottom:calc(-1 * var(--fs-dp,26px))!important;margin:22px calc(-1 * var(--fs-dp,26px)) calc(-1 * var(--fs-dp,26px))!important;padding:14px var(--fs-dp,26px) var(--fs-dp,26px)!important;background:color-mix(in srgb,var(--bg) 55%,transparent)!important;backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border-top:1px solid var(--line)!important;border-radius:0 0 30px 30px;z-index:3;justify-content:flex-end}
+#dlg h3{font-size:13px!important;letter-spacing:.08em!important;text-transform:uppercase;color:var(--mut)!important;margin:20px 0 8px!important;font-weight:700!important}
 /* Leere Ansichten */
 #main .empty{display:flex!important;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:34px 22px!important;margin:14px 0!important;border:1.5px dashed color-mix(in srgb,var(--fg) 16%,transparent);border-radius:26px;background:color-mix(in srgb,var(--fg) 3%,transparent);color:var(--mut)!important;font-size:15.5px!important;line-height:1.5;max-width:none}
 #main .empty[data-ic]::before{content:attr(data-ic);display:grid;place-items:center;width:68px;height:68px;border-radius:24px;font-size:34px;line-height:1;background:linear-gradient(145deg,color-mix(in srgb,var(--fs-acc) 26%,transparent),color-mix(in srgb,var(--fs-acc) 8%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 10px 30px color-mix(in srgb,var(--fs-acc) 22%,transparent);animation:fsfloat 5s ease-in-out infinite}
@@ -144,6 +147,8 @@ dialog#dlg[open]::backdrop{animation:fsfade .3s ease}
  #dlg .evx-main *{min-width:0;max-width:100%;box-sizing:border-box}
  #dlg .two{grid-template-columns:1fr!important}
  #main .vsw button{padding:0 12px!important;font-size:13px!important}
+ header.is-cal :is(.logo,.lywm){display:none!important}
+ header.is-cal h1{font-size:15px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
  #main :is(.pl-wd){min-width:0}
 }
 @media (max-width:380px){#main .fm-plus,#dlg .fm-plus{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
