@@ -16,7 +16,7 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 +'ref ist immer eine Kennung aus der Liste (E=Termin, A=Aufgabe, S=Schule, R=Erinnerung); erfinde keine Kennungen. '
 +'Wenn der Nutzer nur etwas fragt oder plaudert, ist aktionen eine leere Liste. Wenn er einen Wochenplan oder Lernplan möchte, lege mehrere sinnvolle neue Einträge an (Lernzeiten als aufgabe oder termin, verteilt auf die Tage vor der Prüfung, nicht zu viele pro Tag, mit Pausen und freien Abenden). '
 +'Wenn ein Foto dabei ist (z. B. Stundenplan, Arbeitsblatt, Einladung, Elternbrief), lies es und schlage passende Einträge vor. Bei einem Stundenplan: erkläre kurz, was du siehst, und lege nur Einträge an, wenn der Nutzer das möchte. '
-+'Fehlt ein Datum, frag nach oder nimm das wahrscheinlichste. Halte die antwort kurz (höchstens 6 Sätze) und sag, was du vorschlägst.';
++'Wichtig: Du änderst nichts selbst – der Nutzer bestätigt deine Vorschläge erst mit einem Knopf. Schreib also z. B. Ich schlage dir vor … und nie Ich habe eingetragen. Fehlt ein Datum, frag nach oder nimm das wahrscheinlichste. Halte die antwort kurz (höchstens 6 Sätze) und sag, was du vorschlägst.';
 const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;
 let K=null,busy=false,open_=false,hist=[],img=null,pend=null,refs={},rec=null,listening=false;
 async function load(){if(K)return K;const [A,C,I]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-app-check.js'),import(V+'firebase-ai.js')]);
@@ -136,7 +136,8 @@ const st=document.createElement('style');st.textContent=`
 .fx-dots{display:flex;gap:5px}.fx-dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:fxdot 1s infinite}.fx-dots i:nth-child(2){animation-delay:.15s}.fx-dots i:nth-child(3){animation-delay:.3s}
 @keyframes fxdot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 .fx-plan{border:1px solid color-mix(in srgb,var(--accent,#7c3aed) 50%,transparent);background:color-mix(in srgb,var(--accent,#7c3aed) 10%,transparent);border-radius:18px;padding:12px;display:grid;gap:6px}
-.fx-act{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:0}.fx-act input{width:auto;margin:3px 0 0}
+.fx-act{display:flex!important;gap:10px;align-items:flex-start;font-size:14px;margin:0!important;cursor:pointer}.fx-act input{width:18px!important;height:18px;flex:none;display:inline-block!important;margin:2px 0 0!important;padding:0!important;accent-color:#7c3aed}
+#fx-file,#ix-file{display:none!important}
 .fx-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}.fx-btns button,.fx-img button{border:1px solid var(--line);background:var(--soft);color:var(--fg);border-radius:999px;padding:8px 14px;font:inherit;cursor:pointer}.fx-btns .pri{background:linear-gradient(135deg,#7c3aed,#4f46e5);color:#fff;border:0}
 .fx-img{display:flex;align-items:center;gap:10px;padding:8px 14px;border-top:1px solid var(--line)}.fx-img img{width:44px;height:44px;object-fit:cover;border-radius:10px}.fx-img span{flex:1;font-size:13px;color:var(--mut)}
 .fx-bar{display:flex;gap:6px;align-items:center;padding:10px 12px 4px;border-top:1px solid var(--line)}.fx-bar input{flex:1;margin:0;border-radius:999px}
