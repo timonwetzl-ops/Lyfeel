@@ -147,5 +147,6 @@ const st=document.createElement('style');st.textContent=`
 .fx-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;margin:6px 0 14px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 22%,transparent),color-mix(in srgb,#22d3ee 14%,transparent));color:var(--fg);font:inherit;cursor:pointer}
 .fx-card>span:nth-child(2){flex:1;display:grid}.fx-card small{color:var(--mut)}
 html.fx-open body{overflow:hidden}`;document.head.appendChild(st);
-setTimeout(draw,300);
+setTimeout(()=>{try{render()}catch(e){draw()}},300);
+new MutationObserver(()=>{const f=document.getElementById('fx-fab');if(f)f.classList.toggle('hide',open_||!!(S.set&&S.set.fxFab==='off')||!!document.getElementById('gate'))}).observe(document.body,{childList:true});
 })();
