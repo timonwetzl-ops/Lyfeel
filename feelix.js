@@ -81,7 +81,7 @@ async function send(){if(busy)return;const inp=document.getElementById('fx-in');
 hist.push({me:true,t:q||'(Foto)',img:img&&img.url});if(inp)inp.value='';busy=true;pend=null;draw();
 try{const r=parse(await ask(prompt(q)));img=null;const ok=r.aktionen.filter(valid);hist.push({me:false,t:r.antwort||(ok.length?'Hier ist mein Vorschlag:':'Hmm, dazu fällt mir gerade nichts ein.')});if(ok.length)pend=ok.map(a=>({...a,on:true}))}
 catch(x){hist.push({me:false,t:msg(x),err:true})}busy=false;draw()}
-const FACE=`<svg viewBox='0 0 40 40' aria-hidden='true'><defs><radialGradient id='fxg' cx='.35' cy='.3' r='.85'><stop offset='0' stop-color='#c4b5fd'/><stop offset='.45' stop-color='#7c3aed'/><stop offset='1' stop-color='#312e81'/></radialGradient><radialGradient id='fxh' cx='.35' cy='.22' r='.45'><stop offset='0' stop-color='#fff' stop-opacity='.55'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs><circle cx='20' cy='20' r='18' fill='url(#fxg)'/><circle cx='20' cy='20' r='18' fill='url(#fxh)'/><rect class='fxe' x='13.2' y='15.5' width='4' height='8' rx='2' fill='#fff'/><rect class='fxe' x='22.8' y='15.5' width='4' height='8' rx='2' fill='#fff'/></svg>`;
+const FACE=`<svg viewBox='0 0 40 40' aria-hidden='true'><defs><radialGradient id='fxg' cx='.35' cy='.3' r='.85'><stop offset='0' stop-color='#c4b5fd'/><stop offset='.45' stop-color='#7c3aed'/><stop offset='1' stop-color='#312e81'/></radialGradient><radialGradient id='fxh' cx='.35' cy='.22' r='.45'><stop offset='0' stop-color='#fff' stop-opacity='.55'/><stop offset='1' stop-color='#fff' stop-opacity='0'/></radialGradient></defs><circle cx='20' cy='20' r='18' fill='url(#fxg)'/><circle cx='20' cy='20' r='18' fill='url(#fxh)'/><g class='fxeyes'><rect class='fxe' x='13.2' y='15.5' width='4' height='8' rx='2' fill='#fff'/><rect class='fxe' x='22.8' y='15.5' width='4' height='8' rx='2' fill='#fff'/></g></svg>`;
 const IDEAS=[['📅','Was steht diese Woche an?'],['🗓','Mach mir einen Wochenplan'],['📚','Mach mir einen Lernplan für meine nächste Arbeit'],['✅','Welche Aufgaben sind am dringendsten?'],['🧮','Wie stehe ich in meinen Fächern?'],['💡','Gib mir einen Lerntipp']];
 const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 function draw(){let el=document.getElementById('fx');if(!el){el=document.createElement('div');el.id='fx';document.body.appendChild(el)}
@@ -119,7 +119,7 @@ const r0=render;render=function(){r0.apply(this,arguments);draw()};
 const st=document.createElement('style');st.textContent=`
 #fx-fab{position:fixed;right:18px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:60;width:54px;height:54px;border-radius:50%;border:0;padding:0;background:none;box-shadow:0 8px 28px rgba(124,58,237,.55),0 0 0 1px rgba(255,255,255,.12);cursor:pointer;transition:transform .35s cubic-bezier(.2,1.4,.4,1),opacity .2s,box-shadow .3s;animation:fxbob 4s ease-in-out infinite}
 #fx-fab:hover{transform:scale(1.08);box-shadow:0 10px 36px rgba(124,58,237,.75),0 0 0 1px rgba(255,255,255,.2)}#fx-fab:active{transform:scale(.92)}#fx-fab.hide{opacity:0;pointer-events:none;transform:scale(.6)}#fx-fab svg{width:100%;height:100%;display:block}
-.fxe{transform-box:fill-box;transform-origin:center;animation:fxblink 5s infinite}@keyframes fxblink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
+g.fxeyes{transition:transform .15s ease-out}.fxe{transform-box:fill-box;transform-origin:center;animation:fxblink 5s infinite}@keyframes fxblink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.12)}}
 @keyframes fxbob{0%,100%{translate:0 0}50%{translate:0 -4px}}
 #fx.on{position:fixed;inset:0;z-index:200}.fx-back{position:absolute;inset:0;background:rgba(5,6,20,.45);backdrop-filter:blur(3px);animation:fxfade .25s}
 .fx-sheet{position:absolute;right:max(12px,calc(50% - 320px));left:max(12px,calc(50% - 320px));bottom:12px;top:max(12px,8vh);display:flex;flex-direction:column;border-radius:28px;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(30px) saturate(170%);-webkit-backdrop-filter:blur(30px) saturate(170%);border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.45);overflow:hidden;animation:fxup .45s cubic-bezier(.2,1.2,.3,1)}
@@ -150,5 +150,8 @@ const st=document.createElement('style');st.textContent=`
 .fx-card>span:nth-child(2){flex:1;display:grid}.fx-card small{color:var(--mut)}
 html.fx-open body{overflow:hidden}`;document.head.appendChild(st);
 setTimeout(()=>{try{render()}catch(e){draw()}},300);
+/* Augen schauen zur Maus */
+let mx=null,my=null,eyeRaf=0;const look=()=>{eyeRaf=0;document.querySelectorAll('.fxeyes').forEach(g=>{const s=g.ownerSVGElement;if(!s)return;const r=s.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/220);g.style.transform='translate('+(dx/d*3*k).toFixed(2)+'px,'+(dy/d*2.6*k).toFixed(2)+'px)'})};
+document.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(!eyeRaf)eyeRaf=requestAnimationFrame(look)},{passive:true});
 new MutationObserver(()=>{const f=document.getElementById('fx-fab');if(f)f.classList.toggle('hide',open_||!!(S.set&&S.set.fxFab==='off')||!!document.getElementById('gate'))}).observe(document.body,{childList:true});
 })();
