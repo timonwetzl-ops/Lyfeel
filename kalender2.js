@@ -32,6 +32,7 @@ return `<div class='gm-day ${out?'out':''} ${d===T?'today':''} ${d===sel?'sel':'
 return h+`</div>`}
 const c0=views.cal;views.cal=()=>{let h=c0();
 h=h.replace(`<button data-act="x-today">Heute</button>`,`<button data-act="go" data-v="plan">Zeitleiste</button><button data-act="x-today">Heute</button>`);
+h=h.replace(/<button class="fab" aria-label="Termin hinzufügen" data-act="x-newEv" data-d="([^"]+)">\+<\/button>/,(m,d)=>`<button class='fab' aria-label='Neu' data-act='k2-plus' data-d='${d}'>+</button>`);
 const g=h.indexOf('<div class="grid">');if(g<0||h.indexOf('data-act="x-day"',g)<0)return h;
 const days=[...h.slice(g).matchAll(/data-act="x-day" data-d="(\d{4}-\d\d-\d\d)"/g)].map(m=>m[1]);if(!days.length)return h;
 const selM=h.slice(g).match(/class="day[^"]*\bsel\b[^"]*" data-act="x-day" data-d="(\d{4}-\d\d-\d\d)"/);const sel=selM?selM[1]:days[0];
@@ -41,7 +42,7 @@ return h.slice(0,g)+gmonth(y,m,sel)+stk+(end>0?h.slice(end):'')};
 /* ---------- Zeitleiste (Tagesplan) gehört zum Kalender, nicht mehr oben auf Home ---------- */
 const t0=views.today;views.today=()=>t0().replace(/<button class='pl-home'[\s\S]*?<span class='more-arrow'>›<\/span><\/button>/,'');
 const p0=views.plan;if(p0)views.plan=()=>{let h=p0();const sel=(h.match(/class='pl-wd on[^']*' data-act='pl-day' data-d='(\d{4}-\d\d-\d\d)'/)||[])[1]||isoD(new Date());const st=stickers()[sel];
-return `<button class='back' data-act='go' data-v='cal'>‹ Kalender</button>`+h.replace(`<div class='pl-week'>`,`<div class='pl-tools'>${st?`<span class='pl-stk'>${st}</span>`:''}<button class='tag' data-act='k2-stkpick' data-d='${sel}'>${st?'Sticker ändern':'＋ Sticker'}</button><button class='tag' data-act='k2-photo' data-d='${sel}'>＋ Foto-Erinnerung</button><button class='tag' data-act='go' data-v='album'>Album</button></div><div class='pl-week'>`)};
+return `<div class='chips vsw'>${[['Tag','day'],['3 Tage','d3'],['Woche','week'],['Monat','month'],['Jahr','year']].map(([n,v])=>`<button data-act='k2-cv' data-v='${v}'>${n}</button>`).join('')}<button class='on'>Zeitleiste</button></div>`+h.replace(`<div class='pl-week'>`,`<div class='pl-tools'>${st?`<span class='pl-stk'>${st}</span>`:''}<button class='tag' data-act='k2-stkpick' data-d='${sel}'>${st?'Sticker ändern':'＋ Sticker'}</button><button class='tag' data-act='k2-photo' data-d='${sel}'>＋ Foto-Erinnerung</button><button class='tag' data-act='go' data-v='album'>Album</button></div><div class='pl-week'>`)};
 /* ---------- Termine mit der Familie teilen ---------- */
 new MutationObserver(()=>{const d=document.getElementById('dlg');if(!d||!d.classList.contains('evx')||d.querySelector('#k2-share'))return;const side=d.querySelector('.evx-side');if(!side||!(window.lyFam&&lyFam.on()))return;
 const id=(d.querySelector(`[data-act='x-saveEv']`)||{dataset:{}}).dataset.id;if(id)return;const w=document.createElement('label');w.className='evx-chk k2-share';w.innerHTML=`<input type='checkbox' id='k2-share'> Mit der Familie teilen`;side.prepend(w)}).observe(document.getElementById('dlg'),{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
@@ -63,6 +64,8 @@ const mo=views.more;views.more=()=>mo().replace(/<div class=.more-grid.>/,m=>m+`
 /* ---------- Klicks ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest(`[data-act^='k2-']`);if(!b)return;e.stopPropagation();const a=b.dataset.act;
 if(a==='k2-task'){const t=(S.tasks||[]).find(z=>z.id===b.dataset.id);if(t){t.done=!t.done;save()}if(dlg.open)dlg.close();render()}
+else if(a==='k2-cv'){view='cal';const x=document.createElement('button');x.dataset.act='x-cv';x.dataset.v=b.dataset.v;x.style.display='none';document.body.appendChild(x);x.click();x.remove()}
+else if(a==='k2-plus'){const d=b.dataset.d||isoD(new Date());open(`<h2>Neu im Kalender</h2><div class='fm-plus'>${[['x-newEv','📅','Termin'],['newTask','✅','Aufgabe'],['z-school-homework','📚','Hausaufgabe'],['z-school-test','📝','Test'],['m-newR','⏰','Erinnerung'],['k2-stkpick','🎉','Sticker'],['k2-photo','📷','Foto-Erinnerung']].map(([x,i,n])=>`<button data-act='${x}' data-d='${d}'><span>${i}</span>${n}</button>`).join('')}</div>`+(window.lyFamPlus?lyFamPlus():'')+`<div class='btns'><button data-act='close'>Schließen</button></div>`)}
 else if(a==='k2-gotasks'){dlg.close();view='tasks';render()}
 else if(a==='k2-stk'){const s=b.dataset.s,d=b.dataset.d;if(s)stickers()[d]=s;else delete stickers()[d];save();if(dlg.open)dlg.close();render()}
 else if(a==='k2-stkpick'){const d=b.dataset.d;open(`<h2>Sticker für ${new Date(d+'T12:00').toLocaleDateString('de-DE',{day:'numeric',month:'long'})}</h2><div class='gm-stk big'>${STK.map(s=>`<button data-act='k2-stk' data-d='${d}' data-s='${s}'>${s}</button>`).join('')}<button data-act='k2-stk' data-d='${d}' data-s=''>✕</button></div><div class='btns'><button data-act='close'>Schließen</button></div>`)}
@@ -103,5 +106,6 @@ const st=document.createElement('style');st.textContent=`
 .mm-d{border:0;background:none;color:var(--fg);font:inherit;font-size:13px;padding:5px 0 3px;border-radius:10px;cursor:pointer;display:grid;justify-items:center;gap:1px}.mm-d:hover{background:var(--soft)}.mm-d.today{background:var(--accent,#7c3aed);color:#fff}.mm-d em{display:flex;gap:2px;height:5px}.mm-d em b{width:5px;height:5px;border-radius:50%}
 .gl{display:grid;gap:6px}.gl-r{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:6px 0;border-bottom:1px solid var(--line)}.gl-r:last-child{border:0}.gl-r>b{font-size:13px}.gl-r.gl-now>b{color:var(--accent,#7c3aed)}.gl-r>span{display:flex;flex-wrap:wrap;gap:4px 10px}
 .gl-e{display:inline-flex;align-items:center;gap:5px;font-size:13px}.gl-e i{width:7px;height:7px;border-radius:50%}.gl-free{color:var(--mut);font-size:13px}
+#main .vsw{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:6;padding:6px!important;border-radius:999px;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}#main .vsw::-webkit-scrollbar{display:none}#main .vsw button{flex:none}
 .dp{display:grid;gap:8px}.dp-r{display:grid;grid-template-columns:44px 10px 1fr;gap:8px;align-items:center}.dp-r span{font-size:13px;color:var(--mut);font-weight:600}.dp-r i{width:10px;height:10px;border-radius:50%}.dp-r b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`;document.head.appendChild(st);
 })();
