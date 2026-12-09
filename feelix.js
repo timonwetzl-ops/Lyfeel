@@ -16,7 +16,11 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 +'{"tun":"oeffnen","ziel":"noten|schule|kalender|aufgaben|tagesplan|wetter|familie|fokus|erinnerungen"} zeigt dem Nutzer einen Knopf, der diesen Bereich öffnet. '
 +'Du bist ein Teil der App und siehst alle Einträge oben in der Liste. Sag nie, dass du etwas nicht sehen kannst. Wenn etwas fehlt (z. B. keine Noten), sag freundlich, dass in LYFEEL noch nichts eingetragen ist, und biete an, es sofort einzutragen: Der Nutzer kann dir alles in einem Satz sagen, z. B. Mathe 2, Deutsch 1 und Englisch 3. Gib dann passende note-Aktionen und einen oeffnen-Knopf mit. '
 +'ref ist immer eine Kennung aus der Liste (E=Termin, A=Aufgabe, S=Schule, R=Erinnerung); erfinde keine Kennungen. '
-+'Wenn der Nutzer nur etwas fragt oder plaudert, ist aktionen eine leere Liste. Wenn er einen Wochenplan oder Lernplan möchte, lege mehrere sinnvolle neue Einträge an (Lernzeiten als aufgabe oder termin, verteilt auf die Tage vor der Prüfung, nicht zu viele pro Tag, mit Pausen und freien Abenden). '
++'Wenn der Nutzer nur etwas fragt oder plaudert, ist aktionen eine leere Liste. '
++'TAGESPLAN (Plan für heute oder für einen genannten Tag): ALLE Einträge an genau DIESEM einen Tag, jeder als typ termin mit uhrzeit und dauer, direkt hintereinander in den freien Zeiten (siehe Freie Zeiten heute), nie über bestehende Termine, bis spätestens 21:00. Mische Pflichten mit Freizeit, Hobbys, Pausen und Essen – nicht nur Lernen. '
++'WOCHENPLAN: über die nächsten 7 Tage verteilt. LERNPLAN: Lernzeiten auf die Tage vor der Prüfung verteilt, höchstens 1–2 pro Tag. '
++'Nennt der Nutzer eine Anzahl (z. B. 5 Sachen), lege genau so viele Einträge an. Sagt er „als Termin“ oder „trag das ein“, mach aus deinen zuletzt genannten Ideen termin-Aktionen am besprochenen Tag. '
++'Frag nicht erst nach, sondern schlag sofort konkrete Einträge vor – der Nutzer kann einzelne abwählen. Schreib in der antwort nur das, was auch wirklich in aktionen steht, und nenne kurz die Uhrzeiten. '
 +'Wenn ein Foto dabei ist (z. B. Stundenplan, Arbeitsblatt, Einladung, Elternbrief), lies es und schlage passende Einträge vor. Bei einem Stundenplan: erkläre kurz, was du siehst, und lege nur Einträge an, wenn der Nutzer das möchte. '
 +'Wichtig: Du änderst nichts selbst – der Nutzer bestätigt deine Vorschläge erst mit einem Knopf. Schreib also z. B. Ich schlage dir vor … und nie Ich habe eingetragen. Fehlt ein Datum, frag nach oder nimm das wahrscheinlichste. Halte die antwort kurz (höchstens 6 Sätze) und sag, was du vorschlägst.';
 const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;
@@ -40,7 +44,11 @@ ev.forEach((e,i)=>{const r='E'+(i+1);refs[r]={k:'events',id:e.id};out.push(r+': 
 (S.rem||[]).slice(0,30).forEach((x,i)=>{const r='R'+(i+1);refs[r]={k:'rem',id:x.id};out.push(r+': Erinnerung '+x.t+' '+(x.d||'')+' '+(x.time||''))});
 const sub=((S.schoolProfile||{}).subjects||[]).join(', ');
 const gr=(S.grades||[]);let gs=gr.length?' Eingetragene Noten: '+gr.slice(-40).map(g=>(g.subject||'?')+' '+g.grade+(g.title?' ('+g.title+')':'')+(g.weight&&g.weight!=1?' Gewicht '+g.weight:'')+(g.d?' am '+g.d:'')).join('; ')+'.':' Es sind noch keine Noten eingetragen.';if(!sub)gs+=' Es sind noch keine Fächer eingetragen.';if(gr.length){const by={};gr.forEach(g=>{const k=g.subject||'?';(by[k]=by[k]||[]).push(g)});gs+=' Notenschnitt pro Fach: '+Object.entries(by).map(([f,l])=>{const w=l.reduce((s,g)=>s+(g.weight||1),0);return f+' '+(l.reduce((s,g)=>s+g.grade*(g.weight||1),0)/w).toFixed(2)}).join(', ')+'.'}
-return 'Jetzt ist '+today()+'. Einträge: '+(out.length?out.join(' | '):'keine')+'.'+(sub?' Fächer: '+sub+'.':'')+gs}
+return 'Jetzt ist '+today()+'.'+freeToday()+' Einträge: '+(out.length?out.join(' | '):'keine')+'.'+(sub?' Fächer: '+sub+'.':'')+gs}
+function freeToday(){const d=iso(new Date()),n=new Date();let start=n.getHours()*60+n.getMinutes();start=Math.ceil((start+5)/30)*30;const END=21*60;if(start>=END)return ' Heute ist keine freie Zeit mehr bis 21 Uhr.';
+const busy=[...(evsOn(d)||[]).filter(e=>e.time).map(e=>[+e.time.slice(0,2)*60+ +e.time.slice(3,5),e.dur||60]),...(S.tasks||[]).filter(t=>t.d===d&&t.time&&!t.done).map(t=>[+t.time.slice(0,2)*60+ +t.time.slice(3,5),t.dur||30])].map(([a,l])=>[a,a+l]).sort((x,y)=>x[0]-y[0]);
+const free=[];let c=start;busy.forEach(([a,b])=>{if(b<=c)return;if(a>c)free.push([c,Math.min(a,END)]);c=Math.max(c,b)});if(c<END)free.push([c,END]);
+const f=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const L=free.filter(([a,b])=>b-a>=15);return L.length?' Freie Zeiten heute: '+L.map(([a,b])=>f(a)+'–'+f(b)).join(', ')+'.':' Heute ist keine freie Zeit mehr bis 21 Uhr.'}
 function prompt(q){const h=hist.slice(-10).map(m=>(m.me?'Nutzer: ':'Feelix: ')+m.t).join(' | ');
 const parts=[{text:ctx()+SPEC+(h?' Bisheriges Gespräch: '+h:'')+' Neue Nachricht: '+(q||'Schau dir das Foto an und hilf mir damit.')}];
 if(img)parts.push({inlineData:{mimeType:img.type,data:img.data}});return parts}
