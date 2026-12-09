@@ -13,6 +13,7 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 +'{"tun":"neu","typ":"termin|aufgabe|schule|erinnerung","titel":"...","datum":"JJJJ-MM-TT","uhrzeit":"HH:MM","dauer":Minuten,"art":"Hausaufgabe|Klassenarbeit|Test|Prüfung","fach":"..."}; '
 +'{"tun":"verschieben","ref":"E1","datum":"JJJJ-MM-TT","uhrzeit":"HH:MM"}; {"tun":"loeschen","ref":"A2"}; {"tun":"erledigt","ref":"S3"}; {"tun":"umbenennen","ref":"E1","titel":"..."}; '
 +'{"tun":"note","fach":"...","note":Zahl 1 bis 6,"titel":"...","gewicht":Zahl,"datum":"JJJJ-MM-TT"}. '
++'{"tun":"fach","name":"Mathe"} legt ein Schulfach an. {"tun":"profil","name":"Vorname","klasse":"7b"} speichert Name und Klasse. Bei regelmäßigen Terminen gib bei neu zusätzlich "wiederholung":"woechentlich" oder "taeglich" an. '
 +'{"tun":"oeffnen","ziel":"noten|schule|kalender|aufgaben|tagesplan|wetter|familie|fokus|erinnerungen"} zeigt dem Nutzer einen Knopf, der diesen Bereich öffnet. '
 +'Du bist ein Teil der App und siehst alle Einträge oben in der Liste. Sag nie, dass du etwas nicht sehen kannst. Wenn etwas fehlt (z. B. keine Noten), sag freundlich, dass in LYFEEL noch nichts eingetragen ist, und biete an, es sofort einzutragen: Der Nutzer kann dir alles in einem Satz sagen, z. B. Mathe 2, Deutsch 1 und Englisch 3. Gib dann passende note-Aktionen und einen oeffnen-Knopf mit. '
 +'ref ist immer eine Kennung aus der Liste (E=Termin, A=Aufgabe, S=Schule, R=Erinnerung); erfinde keine Kennungen. '
@@ -24,7 +25,8 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 +'Wenn ein Foto dabei ist (z. B. Stundenplan, Arbeitsblatt, Einladung, Elternbrief), lies es und schlage passende Einträge vor. Bei einem Stundenplan: erkläre kurz, was du siehst, und lege nur Einträge an, wenn der Nutzer das möchte. '
 +'Wichtig: Du änderst nichts selbst – der Nutzer bestätigt deine Vorschläge erst mit einem Knopf. Schreib also z. B. Ich schlage dir vor … und nie Ich habe eingetragen. Fehlt ein Datum, frag nach oder nimm das wahrscheinlichste. Halte die antwort kurz (höchstens 6 Sätze) und sag, was du vorschlägst.';
 const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;
-let K=null,busy=false,open_=false,hist=[],img=null,pend=null,refs={},rec=null,listening=false;
+let setupMode=false;const SETUP=' EINRICHTUNG LÄUFT: Du richtest LYFEEL gerade gemeinsam mit einem neuen Nutzer ein. Stelle immer nur EINE kurze Frage auf einmal, in dieser Reihenfolge: 1) Vorname und Klasse, 2) Schulfächer, 3) feste Termine jede Woche (Training, Musikschule, Nachhilfe – mit Tag und Uhrzeit), 4) anstehende Tests oder Hausaufgaben, 5) Hobbys und was er gern in der Freizeit macht. Schlage nach jeder Antwort sofort passende Aktionen vor (profil, fach, neu mit wiederholung woechentlich). Wenn alles erledigt ist, sag fröhlich, dass LYFEEL fertig eingerichtet ist und was man jetzt machen kann.';
+let full=false,K=null,busy=false,open_=false,hist=[],img=null,pend=null,refs={},rec=null,listening=false;
 async function load(){if(K)return K;const [A,C,I]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-app-check.js'),import(V+'firebase-ai.js')]);
 const app=A.getApps().find(a=>a.name==='lyfeel-ki')||A.initializeApp(CFG,'lyfeel-ki');
 try{C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE),isTokenAutoRefreshEnabled:true})}catch(e){}
@@ -50,7 +52,7 @@ const busy=[...(evsOn(d)||[]).filter(e=>e.time).map(e=>[+e.time.slice(0,2)*60+ +
 const free=[];let c=start;busy.forEach(([a,b])=>{if(b<=c)return;if(a>c)free.push([c,Math.min(a,END)]);c=Math.max(c,b)});if(c<END)free.push([c,END]);
 const f=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');const L=free.filter(([a,b])=>b-a>=15);return L.length?' Freie Zeiten heute: '+L.map(([a,b])=>f(a)+'–'+f(b)).join(', ')+'.':' Heute ist keine freie Zeit mehr bis 21 Uhr.'}
 function prompt(q){const h=hist.slice(-10).map(m=>(m.me?'Nutzer: ':'Feelix: ')+m.t).join(' | ');
-const parts=[{text:ctx()+SPEC+(h?' Bisheriges Gespräch: '+h:'')+' Neue Nachricht: '+(q||'Schau dir das Foto an und hilf mir damit.')}];
+const parts=[{text:ctx()+SPEC+(setupMode?SETUP:'')+(h?' Bisheriges Gespräch: '+h:'')+' Neue Nachricht: '+(q||'Schau dir das Foto an und hilf mir damit.')}];
 if(img)parts.push({inlineData:{mimeType:img.type,data:img.data}});return parts}
 function parse(t){t=String(t||'').trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();let o;try{o=JSON.parse(t)}catch(e){const a=t.indexOf('{'),b=t.lastIndexOf('}');o=a>=0?JSON.parse(t.slice(a,b+1)):{antwort:t}}
 if(Array.isArray(o))o={antwort:'',aktionen:o};return {antwort:String(o.antwort||o.answer||''),aktionen:Array.isArray(o.aktionen)?o.aktionen:[]}}
@@ -64,11 +66,16 @@ if(a.tun==='verschieben')return '↪ Verschieben: '+nm+' auf '+(a.datum?nice(a.d
 if(a.tun==='loeschen')return '🗑 Löschen: '+nm;
 if(a.tun==='erledigt')return '✓ Abhaken: '+nm;
 if(a.tun==='umbenennen')return '✎ Umbenennen: '+nm+' → „'+(a.titel||'')+'“';
+if(a.tun==='fach')return '📘 Fach anlegen: '+(a.name||'');
+if(a.tun==='profil')return '👤 Profil: '+[a.name,a.klasse?'Klasse '+a.klasse:''].filter(Boolean).join(', ');
 if(a.tun==='note')return '★ Note '+a.note+' in '+(a.fach||'')+(a.titel?' ('+a.titel+')':'')+((a.gewicht&&a.gewicht!=1)?' · Gewicht '+a.gewicht:'');
 return ''}
-const valid=a=>a&&a.tun!=='oeffnen'&&(a.tun==='neu'||a.tun==='note'?true:!!find(a.ref))&&(a.tun!=='note'||(Number(a.note)>=1&&Number(a.note)<=6))&&!!label(a);
+const valid=a=>a&&a.tun!=='oeffnen'&&(a.tun==='neu'||a.tun==='note'||a.tun==='fach'||a.tun==='profil'?true:!!find(a.ref))&&(a.tun!=='note'||(Number(a.note)>=1&&Number(a.note)<=6))&&!!label(a);
 function run(a){const d=/^\d{4}-\d\d-\d\d$/.test(a.datum||'')?a.datum:'',h=/^\d\d:\d\d$/.test(a.uhrzeit||'')?a.uhrzeit:'',t=String(a.titel||'').trim()||'Eintrag';
-if(a.tun==='neu'){if(a.typ==='termin')S.events.push({id:uid(),t,d:d||iso(new Date()),time:h,dur:h?(Number(a.dauer)||60):0,c:'#2a5bd7',cal:''});
+if(a.tun==='fach'){const f=String(a.name||'').trim();if(!f)return;S.schoolProfile=S.schoolProfile||{name:'',grade:'',subjects:[]};S.schoolProfile.subjects=S.schoolProfile.subjects||[];if(!S.schoolProfile.subjects.some(x=>x.toLowerCase()===f.toLowerCase()))S.schoolProfile.subjects.push(f);return}
+if(a.tun==='profil'){if(a.name){S.home=S.home||{};S.home.name=String(a.name);S.schoolProfile=S.schoolProfile||{name:'',grade:'',subjects:[]};S.schoolProfile.name=String(a.name)}if(a.klasse){S.schoolProfile=S.schoolProfile||{name:'',grade:'',subjects:[]};S.schoolProfile.grade=String(a.klasse)}return}
+const rep=/woch/i.test(a.wiederholung||'')?'weekly':/tag|tägl/i.test(a.wiederholung||'')?'daily':'none';
+if(a.tun==='neu'){if(a.typ==='termin')S.events.push({id:uid(),t,d:d||iso(new Date()),time:h,dur:h?(Number(a.dauer)||60):0,c:'#2a5bd7',cal:'',repeat:rep});
 else if(a.typ==='schule'){const f=String(a.fach||'').trim();S.school.push({id:uid(),f,t,k:a.art||'Hausaufgabe',d,done:false,note:''});const p=S.schoolProfile;if(f&&p&&p.subjects&&!p.subjects.some(x=>x.toLowerCase()===f.toLowerCase()))p.subjects.push(f)}
 else if(a.typ==='erinnerung'){S.rem=S.rem||[];S.rem.push({id:uid(),t,d:d||iso(new Date()),time:h||'09:00',rep:'once',last:''})}
 else S.tasks.push({id:uid(),t,d,p:2,done:false});return}
@@ -105,7 +112,7 @@ const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
 function draw(){let el=document.getElementById('fx');if(!el){el=document.createElement('div');el.id='fx';document.body.appendChild(el)}
 let fab=document.getElementById('fx-fab');if(!fab){fab=document.createElement('button');fab.id='fx-fab';fab.setAttribute('aria-label','Feelix öffnen');fab.dataset.act='fx-toggle';fab.innerHTML=FACE;document.body.appendChild(fab)}
 fab.classList.toggle('hide',open_||!!(S.set&&S.set.fxFab==='off')||!!document.getElementById('gate'));document.documentElement.classList.toggle('fx-open',open_);
-el.className=open_?'on':'';if(!open_){el.innerHTML='';return}
+el.className=open_?(full?'on full':'on'):'';if(!open_){el.innerHTML='';return}
 const keep=(document.getElementById('fx-in')||{}).value||'';
 el.innerHTML=`<div class='fx-back' data-act='fx-toggle'></div><section class='fx-sheet' role='dialog' aria-label='Feelix'><header class='fx-top'><span class='fx-face'>${FACE}</span><div><b>Feelix</b><small>${busy?'denkt nach …':listening?'hört zu …':'dein KI-Helfer'}</small></div><button class='fx-x ${voice?'on':''}' data-act='fx-voice' title='${voice?'Vorlesen aus':'Antworten vorlesen'}' aria-label='Vorlesen'>${SPK}</button><button class='fx-x' data-act='fx-clear' title='Neues Gespräch'>↺</button><button class='fx-x' data-act='fx-toggle' aria-label='Schließen'>×</button></header>`
 +`<div class='fx-log' id='fx-log'>`+(hist.length?'':`<div class='fx-hi'><span class='fx-big'>${FACE}</span><b>Hey, ich bin Feelix!</b><p>Sag mir einfach, was du brauchst – ich trage ein, verschiebe, hake ab, mache Pläne und lese Fotos von Stundenplänen oder Arbeitsblättern.</p></div><div class='fx-ideas'>${IDEAS.map(([i,t])=>`<button data-act='fx-idea' data-t='${esc(t)}'>${i} ${esc(t)}</button>`).join('')}</div>`)
@@ -114,14 +121,15 @@ el.innerHTML=`<div class='fx-back' data-act='fx-toggle'></div><section class='fx
 +(pend?`<div class='fx-plan'><b>Feelix schlägt vor:</b>${pend.map((a,i)=>`<label class='fx-act'><input type='checkbox' data-act='fx-chk' data-i='${i}' ${a.on?'checked':''}><span>${esc(label(a))}</span></label>`).join('')}<div class='fx-btns'><button data-act='fx-no'>Verwerfen</button><button class='pri' data-act='fx-do'>Ausführen (${pend.filter(a=>a.on).length})</button></div></div>`:'')+`</div>`
 +(img?`<div class='fx-img'><img src='${img.url}' alt='Foto'><span>Foto angehängt</span><button data-act='fx-noimg'>×</button></div>`:'')
 +`<div class='fx-bar'><button class='fx-ic' data-act='fx-photo' title='Foto' aria-label='Foto hinzufügen'>📷</button><input id='fx-in' placeholder='Schreib Feelix …' autocomplete='off' enterkeyhint='send'><button class='fx-ic ${listening?'rec':''}' data-act='fx-mic' title='Sprechen' aria-label='Sprechen'>🎤</button><button class='fx-send' data-act='fx-send' aria-label='Senden'>➤</button></div>`
-+`<p class='fx-note'>Feelix nutzt Google Gemini. Keine Adressen, Telefonnummern oder Passwörter eingeben. Heute ${kiUsed()} Nachrichten.</p><input type='file' id='fx-file' accept='image/*' hidden></section>`;
++(setupMode?`<p class='fx-note'><b>Einrichtung mit Feelix</b> · Wenn du fertig bist, tippe oben auf ×.</p>`:'')+`<p class='fx-note'>Feelix nutzt Google Gemini. Keine Adressen, Telefonnummern oder Passwörter eingeben. Heute ${kiUsed()} Nachrichten.</p><input type='file' id='fx-file' accept='image/*' hidden></section>`;
 const i=document.getElementById('fx-in');i.value=keep;const lg=document.getElementById('fx-log');lg.scrollTop=lg.scrollHeight;
 document.getElementById('fx-file').onchange=e=>pick(e.target.files[0]);if(!busy&&!listening&&matchMedia('(pointer:fine)').matches)i.focus()}
-window.lyFeelix={open:t=>{open_=true;draw();if(t){const i=document.getElementById('fx-in');if(i){i.value=t;send()}}},draw};
+window.lyFeelix={setup:()=>{setupMode=true;full=true;open_=true;hist=[{me:false,t:'Hallo, ich bin Feelix! 👋 Ich richte LYFEEL jetzt mit dir ein – du kannst einfach schreiben oder aufs Mikrofon tippen. Wie heißt du und in welche Klasse gehst du?'}];pend=null;draw()},open:t=>{open_=true;draw();if(t){const i=document.getElementById('fx-in');if(i){i.value=t;send()}}},draw};
 document.addEventListener('click',e=>{const b=e.target.closest(`[data-act^='fx-']`);if(!b)return;const a=b.dataset.act;
 if(a==='fx-chk'){pend[+b.dataset.i].on=b.checked;const p=document.querySelector(`[data-act='fx-do']`);if(p)p.textContent='Ausführen ('+pend.filter(x=>x.on).length+')';return}
 e.preventDefault();
-if(a==='fx-toggle'){open_=!open_;draw()}
+if(a==='fx-toggle'){open_=!open_;if(!open_){full=false;setupMode=false}draw()}
+else if(a==='fx-full'){open_=true;full=true;draw()}
 else if(a==='fx-clear'){hist=[];pend=null;img=null;draw()}
 else if(a==='fx-send')send();
 else if(a==='fx-idea'){const i=document.getElementById('fx-in');i.value=b.dataset.t;send()}
@@ -129,10 +137,10 @@ else if(a==='fx-photo')document.getElementById('fx-file').click();
 else if(a==='fx-noimg'){img=null;draw()}
 else if(a==='fx-mic'){talkMode=false;mic()}
 else if(a==='fx-voice'){voice=!voice;try{localStorage.setItem('fxVoice',voice?'1':'0')}catch(x){}if(!voice)try{speechSynthesis.cancel()}catch(x){}draw()}
-else if(a==='fx-go'){const g=GO[b.dataset.z];if(!g)return;open_=false;draw();if(g[1]==='grade'){view='school';render();const x=document.createElement('button');x.dataset.act='z-school-grade';x.style.display='none';document.body.appendChild(x);x.click();x.remove()}else{view=g[1];render()}}
+else if(a==='fx-go'){const g=GO[b.dataset.z];if(!g)return;open_=false;full=false;draw();if(g[1]==='grade'){view='school';render();const x=document.createElement('button');x.dataset.act='z-school-grade';x.style.display='none';document.body.appendChild(x);x.click();x.remove()}else{view=g[1];render()}}
 else if(a==='fx-no'){pend=null;hist.push({me:false,t:'Okay, nichts geändert 👍'});draw()}
 else if(a==='fx-do'){const l=(pend||[]).filter(x=>x.on);l.forEach(x=>{try{run(x)}catch(err){console.warn(err)}});save();pend=null;hist.push({me:false,t:l.length?'Erledigt! '+l.length+(l.length===1?' Änderung':' Änderungen')+' gemacht ✨':'Okay, nichts geändert.'});draw();try{render()}catch(err){}}});
-document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='fx-in'&&e.key==='Enter'){e.preventDefault();send()}if(e.key==='Escape'&&open_){open_=false;draw()}});
+document.addEventListener('keydown',e=>{if(e.target&&e.target.id==='fx-in'&&e.key==='Enter'){e.preventDefault();send()}if(e.key==='Escape'&&open_){open_=false;full=false;draw()}});
 /* Assistent-Seite: großer Feelix-Einstieg oben */
 const a0=views.ai;views.ai=()=>{let h=a0();const card=`<button class='fx-card' data-act='fx-toggle'><span class='fx-face'>${FACE}</span><span><b>Mit Feelix sprechen</b><small>Eintragen, verschieben, Pläne, Fotos, Sprache</small></span><span class='more-arrow'>›</span></button>`;const i=h.indexOf('</h1>');return i>=0?h.slice(0,i+5)+card+h.slice(i+5):card+h};
 const r0=render;render=function(){r0.apply(this,arguments);draw()};
@@ -168,8 +176,12 @@ g.fxeyes{transition:transform .12s ease-out}.fx-go{display:flex;flex-wrap:wrap;g
 .fx-note{font-size:11px;color:var(--mut);text-align:center;margin:4px 12px 10px}
 .fx-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;margin:6px 0 14px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 22%,transparent),color-mix(in srgb,#22d3ee 14%,transparent));color:var(--fg);font:inherit;cursor:pointer}
 .fx-card>span:nth-child(2){flex:1;display:grid}.fx-card small{color:var(--mut)}
-html.fx-open body{overflow:hidden}`;document.head.appendChild(st);
+#fx.full .fx-sheet{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;border-radius:0!important;border:0!important;animation:fxfade .3s}#fx.full .fx-log,#fx.full .fx-bar,#fx.full .fx-note,#fx.full .fx-img{width:100%;max-width:860px;margin-left:auto;margin-right:auto;box-sizing:border-box}#fx.full .fx-top{padding:18px max(18px,calc(50% - 430px))}#fx.full .fx-m{font-size:16px}#fx.full .fx-big{width:120px;height:120px}
+html.fx-open body{overflow:hidden}
+.fx-setupbtn{display:flex;align-items:center;gap:12px;width:100%;margin:16px 0 4px;padding:14px 16px;border-radius:20px;border:1px solid color-mix(in srgb,#7c3aed 50%,transparent);background:linear-gradient(135deg,color-mix(in srgb,#7c3aed 24%,transparent),color-mix(in srgb,#22d3ee 14%,transparent));color:var(--fg);font:inherit;text-align:left;cursor:pointer}.fx-setupbtn>span:last-child{display:grid}.fx-setupbtn small{color:var(--mut)}`;document.head.appendChild(st);
 setTimeout(()=>{try{render()}catch(e){draw()}},300);
+/* Einrichtung: Knopf „Mit Feelix einrichten“ im Start-Assistenten */
+new MutationObserver(()=>{const d=document.getElementById('dlg');if(!d||!d.querySelector('.ob')||d.querySelector('.fx-setupbtn'))return;const w=d.querySelector('.setup-welcome')||(d.querySelector('.ob h2')&&/willkommen|hallo|hi/i.test(d.querySelector('.ob h2').textContent)?d.querySelector('.ob h2').parentElement:null);if(!w)return;const b=document.createElement('button');b.className='fx-setupbtn';b.type='button';b.innerHTML=`<span class='fx-face'>${FACE}</span><span><b>Mit Feelix einrichten</b><small>Einfach erzählen statt klicken – Feelix trägt alles ein</small></span>`;b.onclick=()=>{S.onb=true;save();d.close();window.lyFeelix.setup()};w.appendChild(b)}).observe(document.getElementById('dlg'),{childList:true,subtree:true});
 /* Augen schauen zur Maus */
 let mx=null,my=null,eyeRaf=0;const look=()=>{eyeRaf=0;document.querySelectorAll('.fxeyes').forEach(g=>{const s=g.ownerSVGElement;if(!s)return;const r=s.getBoundingClientRect();if(!r.width)return;const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=mx-cx,dy=my-cy,d=Math.hypot(dx,dy)||1,k=Math.min(1,d/90);g.style.transform='translate('+(dx/d*5.2*k).toFixed(2)+'px,'+(dy/d*4.6*k).toFixed(2)+'px)'})};
 document.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;if(!eyeRaf)eyeRaf=requestAnimationFrame(look)},{passive:true});
