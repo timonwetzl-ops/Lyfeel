@@ -21,7 +21,7 @@ const app=A.initializeApp(cfg),au=U.getAuth(app),db=F.getFirestore(app);
 const {doc,getDoc,setDoc,deleteDoc,collection,onSnapshot,writeBatch,arrayUnion,arrayRemove,serverTimestamp}=F;
 const D=(...p)=>doc(db,...p),K=(...p)=>collection(db,...p),me=()=>C.user.uid;
 const myName=()=>C.user.displayName||C.user.email;
-window.lyFam={C,on:()=>!!(C.user&&C.cur&&C.fams.some(x=>x.id===C.cur&&!x.pending)),me:()=>C.user?C.user.uid:'',name:()=>C.user?myName():'',members:()=>C.mem.map(m=>m.name).filter(Boolean),items:k=>C.shop.filter(x=>x.k===k),add:o=>setDoc(doc(K('families',C.cur,'shopping')),{done:false,...o,by:myName(),uid:C.user.uid,at:Date.now()}),put:(id,o)=>setDoc(D('families',C.cur,'shopping',id),o,{merge:true}),del:id=>deleteDoc(D('families',C.cur,'shopping',id))};
+window.lyFam={C,on:()=>!!(C.user&&C.cur&&C.fams.some(x=>x.id===C.cur&&!x.pending)),me:()=>C.user?C.user.uid:'',name:()=>C.user?myName():'',members:()=>C.mem.map(m=>m.name).filter(Boolean),items:k=>C.shop.filter(x=>x.k===k),add:o=>setDoc(doc(K('families',C.cur,'shopping')),{done:false,...o,by:myName(),uid:C.user.uid,at:Date.now()}),put:(id,o)=>setDoc(D('families',C.cur,'shopping',id),o,{merge:true}),del:id=>deleteDoc(D('families',C.cur,'shopping',id)),addShop:t=>setDoc(doc(K('families',C.cur,'shopping')),{t,done:false,by:myName()})};
 let fw=[],uu=()=>{};
 const stopF=()=>{fw.forEach(f=>f());fw=[]};
 
