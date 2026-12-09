@@ -1,6 +1,6 @@
 const G='https://www.gstatic.com/firebasejs/10.14.1/';
 const C={ready:false,off:false,user:null,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],err:'',mail:''};
-const refresh=()=>{if(view==='fam')render()};
+const refresh=()=>{if(['fam','cal','plan','today'].includes(view)&&!(dlg&&dlg.open))render()};
 const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.'};
 const bad=m=>{throw new Error('!'+m)};
 document.addEventListener('click',e=>{if(e.target.closest('[data-act="c-retry"]'))location.reload()});
@@ -21,6 +21,7 @@ const app=A.initializeApp(cfg),au=U.getAuth(app),db=F.getFirestore(app);
 const {doc,getDoc,setDoc,deleteDoc,collection,onSnapshot,writeBatch,arrayUnion,arrayRemove,serverTimestamp}=F;
 const D=(...p)=>doc(db,...p),K=(...p)=>collection(db,...p),me=()=>C.user.uid;
 const myName=()=>C.user.displayName||C.user.email;
+window.lyFam={C,on:()=>!!(C.user&&C.cur&&C.fams.some(x=>x.id===C.cur&&!x.pending)),me:()=>C.user?C.user.uid:'',name:()=>C.user?myName():'',members:()=>C.mem.map(m=>m.name).filter(Boolean),items:k=>C.shop.filter(x=>x.k===k),add:o=>setDoc(doc(K('families',C.cur,'shopping')),{done:false,...o,by:myName(),uid:C.user.uid,at:Date.now()}),put:(id,o)=>setDoc(D('families',C.cur,'shopping',id),o,{merge:true}),del:id=>deleteDoc(D('families',C.cur,'shopping',id))};
 let fw=[],uu=()=>{};
 const stopF=()=>{fw.forEach(f=>f());fw=[]};
 
@@ -150,7 +151,7 @@ window.cloudView=()=>{
       if(C.req.length)h+='<h2>Anfragen</h2>'+C.req.map(r=>`<div class="row"><div><b>${esc(r.name)}</b><small>möchte beitreten</small></div><button class="tag hi" data-act="c-ok" data-id="${r.id}">Annehmen</button><button class="x" aria-label="Ablehnen" data-act="c-no" data-id="${r.id}">×</button></div>`).join('');
     }
     h+='<h2>Mitglieder</h2>'+C.mem.map(m=>`<div class="row"><div><b>${esc(m.name)}</b>${m.admin?'<small>Admin</small>':''}</div>${adm&&m.id!==me()?`<button class="tag" data-act="c-adm" data-id="${m.id}">${m.admin?'Admin entziehen':'Zum Admin machen'}</button><button class="x" aria-label="Entfernen" data-act="c-rm" data-id="${m.id}">×</button>`:''}</div>`).join('');
-    const PIN=C.shop.filter(x=>x.pin).sort((x,y)=>(y.at||0)-(x.at||0)),SH=C.shop.filter(x=>!x.pin);
+    const PIN=C.shop.filter(x=>x.pin).sort((x,y)=>(y.at||0)-(x.at||0)),SH=C.shop.filter(x=>!x.pin&&!x.k);
     h+='<h2>Einkaufsliste</h2>'+(SH.length?SH.map(s=>`<div class="row ${s.done?'done':''}"><button class="chk" aria-label="Erledigt umschalten" data-act="c-tgl" data-id="${s.id}">${s.done?'✓':''}</button><div><b>${esc(s.t)}</b><small>${esc(s.by||'')}</small></div><button class="x" aria-label="Eintrag löschen" data-act="c-dels" data-id="${s.id}">×</button></div>`).join(''):'<p class="empty">Die Liste ist leer.</p>')+`<label>Neuer Eintrag<input id="c-shop" autocomplete="off"></label><button class="add" data-act="c-addshop">Hinzufügen</button>`;
     h+='<h2>Pinnwand</h2><p class="sub">Zettel für alle in der Familie.</p><div class="pinw">'+(PIN.length?PIN.map(x=>`<div class="pinz" style="--pc:${esc(x.col||'#fde68a')}"><p>${esc(x.t).replace(/\n/g,'<br>')}</p><small>${esc(x.by||'')}${x.at?' · '+new Date(x.at).toLocaleDateString('de-DE',{day:'numeric',month:'short'}):''}</small><button class="x" aria-label="Zettel abnehmen" data-act="c-delpin" data-id="${x.id}">×</button></div>`).join(''):'<p class="empty">Noch keine Zettel. Häng den ersten auf!</p>')+'</div>';
     h+=`<label>Neuer Zettel<textarea id="c-pin" rows="2" maxlength="300" placeholder="z. B. Denkt an den Elternabend am Donnerstag!"></textarea></label><div class="chips pincol">${['#fde68a','#fbcfe8','#bfdbfe','#bbf7d0','#ddd6fe'].map((c,i)=>`<button class="${i?'':'on'}" data-act="c-pcol" data-c="${c}" style="background:${c}" aria-label="Farbe"></button>`).join('')}</div><button class="add pri" data-act="c-addpin">📌 Anpinnen</button><br><button class="add" data-act="c-leave">Familie verlassen</button>`;
