@@ -1,0 +1,18 @@
+/* LYFEEL – Neuigkeiten (zentrale Liste). Feelix kennt NUR die Einträge, die hier stehen.
+   Regel: Bei jedem Update, das live geht, hier einen Eintrag OBEN ergänzen (v = Nummer aus version.json).
+   Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
+(()=>{
+window.LY_NEU=[
+{v:'2026-12-16-14',d:'16.12.2026',p:[
+ 'Beim Einrichten kannst du angeben, welchen Kalender du bisher hattest. LYFEEL zeigt dir, wie du ihn als .ics-Datei exportierst, und holt deine Termine daraus herüber (ohne Zugriff auf dein Konto).',
+ 'Fotos im Album und Dateien unter Dokumente gehören jetzt zu deinem Konto. Alte Fotos und Dateien von diesem Gerät siehst du über „Alte … prüfen“ und kannst sie einzeln übernehmen.',
+ 'Der Änderungsverlauf zeigt die letzten Änderungen an Terminen, Aufgaben und Notizen (Einstellungen › Erweitert › Backup und Daten).',
+ 'Feelix weiß jetzt, was nach einem Update neu ist. Frag ihn einfach: „Was ist neu?“']},
+{v:'2026-12-16-11',d:'16.12.2026',p:[
+ 'In den Einstellungen steht, ob alles in der Cloud gespeichert ist (Sync-Status), und „Wo sind meine Daten?“ erklärt, was wo liegt.',
+ '„Daten prüfen“ findet und repariert kaputte oder doppelte Einträge (vorher wird automatisch eine Sicherung angelegt).',
+ 'Du kannst dein Konto selbst löschen (Einstellungen › Konto). Daten auf diesem Gerät bleiben dabei erhalten.',
+ 'Eine Familie kann bis zu 9 Personen haben. Familiencodes sind jetzt 8 Zeichen lang.']}
+];
+window.lyNeuText=()=>{try{return ' NEUIGKEITEN: Das sind die einzigen neuen Funktionen, die du kennst (neueste zuerst). Wenn der Nutzer fragt, was neu ist oder was LYFEEL kann, antworte kurz und nur daraus; erfinde nichts dazu und erwähne nichts, was hier nicht steht. Erwähne Neuigkeiten sonst nicht ungefragt. '+window.LY_NEU.slice(0,5).map(x=>x.d+': '+x.p.join(' ')).join(' | ')}catch(e){return ''}};
+})();
