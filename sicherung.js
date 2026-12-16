@@ -9,12 +9,17 @@ const BAD=new Set(['__proto__','constructor','prototype']);
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dbo=()=>new Promise((ok,no)=>{try{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>{r.result.createObjectStore(ST,{keyPath:'id',autoIncrement:true})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}});
 const tx=(db,mode,fn)=>new Promise((ok,no)=>{const t=db.transaction(ST,mode);let res;t.oncomplete=()=>ok(res);t.onerror=()=>no(t.error);t.onabort=()=>no(t.error);res=fn(t.objectStore(ST))});
-const all=async()=>{const db=await dbo();const a=await new Promise((ok,no)=>{const r=db.transaction(ST).objectStore(ST).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});db.close();return a.sort((x,y)=>y.id-x.id)};
+const raw=async()=>{const db=await dbo();const a=await new Promise((ok,no)=>{const r=db.transaction(ST).objectStore(ST).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});db.close();return a.sort((x,y)=>y.id-x.id)};
+const mine=x=>(x.o===undefined?!own():x.o===own());
+const all=async()=>(await raw()).filter(mine);
 const count=o=>{let n=0;if(o&&typeof o==='object')Object.keys(LAB).forEach(k=>{if(Array.isArray(o[k]))n+=o[k].length});return n};
+const own=()=>{try{return localStorage.getItem('lyfeel.owner')||''}catch(e){return ''}};
 const parse=j=>{try{return JSON.parse(j)}catch(e){return null}};
 const nice=t=>{try{return new Date(t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return t}};
 let lastAuto=0;
-async function snap(json,why,force){
+let queue=Promise.resolve();
+const snap=(j,w,f)=>{const r=queue.then(()=>snap0(j,w,f));queue=r.catch(()=>{});return r};
+async function snap0(json,why,force){
   try{
     if(typeof json!=='string')json=JSON.stringify(S);
     const o=parse(json);if(!o||count(o)===0&&!force)return false;
@@ -23,14 +28,15 @@ async function snap(json,why,force){
     const db=await dbo();
     const list=await new Promise((ok,no)=>{const r=db.transaction(ST).objectStore(ST).getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
     list.sort((a,b)=>b.id-a.id);
-    if(list.length&&list[0].json===json){db.close();return true}
-    await tx(db,'readwrite',s=>{s.add({t:new Date().toISOString(),why:why||'',n:count(o),json});
-      list.slice(MAXN-1).forEach(x=>s.delete(x.id))});
+    const ml=list.filter(mine);
+    if(ml.length&&ml[0].json===json){db.close();return true}
+    await tx(db,'readwrite',s=>{s.add({t:new Date().toISOString(),why:why||'',n:count(o),json,o:own()});
+      ml.slice(MAXN-1).forEach(x=>s.delete(x.id))});
     db.close();if(!force)lastAuto=now;return true;
   }catch(e){console.warn('Sicherung',e);return false}
 }
 const dayKey='lyfeel.sbTag';
-const daily=()=>{try{const d=new Date().toISOString().slice(0,10);if(localStorage.getItem(dayKey)===d)return;
+const daily=()=>{try{const d=new Date().toISOString().slice(0,10)+':'+own();if(localStorage.getItem(dayKey)===d)return;
   snap(JSON.stringify(S),'Tagessicherung',true).then(ok=>{if(ok)localStorage.setItem(dayKey,d)})}catch(e){}};
 setTimeout(daily,4000);
 
