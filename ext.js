@@ -282,7 +282,7 @@ document.addEventListener('click',e=>{
   else if(a==='x-range'){rangeMode=!rangeMode;rangeStart=null;cv='month';render()}
   else if(a==='x-openSchool'){view='school';schoolTab='schedule';render()}
   else if(a==='x-today'){cd=new Date();cd.setHours(12,0,0,0);rangeMode=false;rangeStart=null;render()}
-  else if(a==='x-day'){if(cv==='month'&&rangeMode){if(!rangeStart){rangeStart=d.d;cd=new Date(d.d+'T12:00');render();return}const start=rangeStart<d.d?rangeStart:d.d,end=rangeStart<d.d?d.d:rangeStart;rangeStart=null;rangeMode=false;evForm({d:start,endD:end});return}cd=new Date(d.d+'T12:00');if(cv!=='month')cv='day';render()}
+  else if(a==='x-day'){if(cv==='month'&&rangeMode){if(!rangeStart){rangeStart=d.d;cd=new Date(d.d+'T12:00');render();return}const start=rangeStart<d.d?rangeStart:d.d,end=rangeStart<d.d?d.d:rangeStart;rangeStart=null;rangeMode=false;evForm({d:start,endD:end});return}cd=new Date(d.d+'T12:00');cv='day';render()}
   else if(a==='x-open'){cv='day';render()}
   else if(a==='x-mon'){cv='month';cd=new Date(d.d+'T12:00');render()}
   else if(a==='x-slot'){if(suppressSlotClick){suppressSlotClick=false;return}if(e.target!==b)return;const y=e.clientY-b.getBoundingClientRect().top,m=Math.max(0,Math.min(23*60,Math.round(y/48*2)*30)),h=Math.floor(+d.lo+m/60),mi=m%60;evForm({d:d.d,time:pad(h)+':'+pad(mi),dur:60})}
