@@ -78,9 +78,9 @@ window.lyfeelGateRefresh=()=>{if($('#gate')&&!C.user)showGate()};
 /* ---------- Alle Daten im Konto speichern ---------- */
 const OWN='lyfeel.owner',DATA=uid=>D('users',uid,'data','main');
 let pushT=null,lastPushed='',syncUid=null,unsubData=()=>{};
-const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return;const j=JSON.stringify(S);if(j===lastPushed)return;
-  if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return}
-  lastPushed=j;try{await setDoc(DATA(syncUid),{json:j,at:serverTimestamp()})}catch(e){lastPushed='';console.warn('Sync',e)}};
+const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return true;const j=JSON.stringify(S);if(j===lastPushed)return true;
+  if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return false}
+  lastPushed=j;try{await Promise.race([setDoc(DATA(syncUid),{json:j,at:serverTimestamp()}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);return true}catch(e){lastPushed='';console.warn('Sync',e);return false}};
 window.lyfeelPush=()=>{if(!syncUid)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)};
 window.lyfeelFlush=()=>pushNow();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow()});
@@ -170,7 +170,7 @@ document.addEventListener('click',async ev=>{
       await setDoc(D('users',r.user.uid),{name:n,fids:[]},{merge:true});refresh()}
     else if(a==='c-google')await social('google');
     else if(a==='c-apple')await social('apple');
-    else if(a==='c-out'){await pushNow();await U.signOut(au)}
+    else if(a==='c-out'){if(!(await pushNow())){const t='Abmelden gerade nicht möglich: Deine letzten Änderungen konnten noch nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es gleich noch einmal, sonst gehen sie verloren.';if(window.lyfeelGateRefresh&&$('#gate')&&!C.user)gateMsg(t,true,true);else ban0(t);return}await U.signOut(au)}
     else if(a==='c-gmode'){gMode=gMode==='reg'?'login':'reg';C.mail=v('#g-mail');showGate()}
     else if(a==='c-glogin'){C.mail=v('#g-mail');await U.signInWithEmailAndPassword(au,C.mail,$('#g-pw').value)}
     else if(a==='c-greg'){C.mail=v('#g-mail');const n=v('#g-name');if(!n)bad('Bitte gib deinen Namen ein.');window.lyfeelPendingName=n;
