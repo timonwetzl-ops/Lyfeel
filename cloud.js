@@ -3,6 +3,7 @@ const C={ready:false,off:false,user:null,ids:[],fams:[],cur:null,mem:[],req:[],s
 const refresh=()=>{if(['fam','cal','plan','today'].includes(view)&&!(dlg&&dlg.open))render()};
 const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.','auth/too-many-requests':'Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal.','auth/user-disabled':'Dieses Konto ist gesperrt.','auth/requires-recent-login':'Bitte melde dich zur Sicherheit erneut an und versuche es noch einmal.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.'};
 const bad=m=>{throw new Error('!'+m)};
+const newCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(8);crypto.getRandomValues(r);return Array.from(r,x=>A[x%A.length]).join('')};
 const pwCheck=(pw,mail,name)=>{if(!pw)bad('Bitte gib ein Passwort ein.');if(pw.length<8)bad('Das Passwort braucht mindestens 8 Zeichen.');if(pw.length>128)bad('Das Passwort darf höchstens 128 Zeichen lang sein.');
   const l=pw.toLowerCase();if(l===String(mail||'').toLowerCase()||(name&&l===String(name).toLowerCase()))bad('Das Passwort darf nicht gleich deiner E-Mail oder deinem Namen sein.');if(/^(.)\1+$/.test(pw))bad('Bitte nimm ein Passwort mit verschiedenen Zeichen.')};
 const verifyMail=u=>{try{U.sendEmailVerification(u).then(()=>ban0('Wir haben dir eine E-Mail zur Bestätigung geschickt. Schau in dein Postfach, auch im Spam-Ordner.')).catch(()=>{})}catch(e){}};
@@ -126,13 +127,13 @@ U.onAuthStateChanged(au,u=>{
 function gateMsg0(t){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="sub">${esc(t)}</p></div>`}
 function gateMsg(t,retry,out){let g=$('#gate');if(!g){g=document.createElement('div');g.id='gate';g.className='gate';document.body.appendChild(g)}g.innerHTML=`<div class="gate-in"><img class="logofull" src="logo-voll.png" alt="LYFEEL"><p class="err">${esc(t)}</p>${retry?'<button class="gate-main" data-act="c-retry">Nochmal versuchen</button>':''}${out?'<button class="gate-link" data-act="c-out">Abmelden</button>':''}</div>`}
 async function newFam(n){if(!n)bad('Bitte gib einen Namen ein.');
-  let code;for(let i=0;i<30&&!code;i++){const c=String(Math.floor(Math.random()*10000)).padStart(4,'0');if(!(await getDoc(D('codes',c))).exists())code=c}
+  let code;for(let i=0;i<30&&!code;i++){const c=newCode();if(!(await getDoc(D('codes',c))).exists())code=c}
   if(!code)bad('Gerade ist kein Code frei.');
   const f=doc(K('families')),w=writeBatch(db);
   w.set(f,{name:n,code,createdBy:me()});w.set(D('families',f.id,'members',me()),{name:myName(),admin:true});
   w.set(D('codes',code),{fid:f.id});w.set(D('users',me()),{fids:arrayUnion(f.id)},{merge:true});
   await w.commit();C.cur=f.id;return code}
-async function joinFam(code){if(!/^\d{4}$/.test(code))bad('Der Code hat 4 Ziffern.');
+async function joinFam(code){code=String(code||'').trim().toUpperCase();if(!/^(\d{4}|[A-HJ-NP-Z2-9]{8})$/.test(code))bad('Dieser Code ist nicht gültig. Neue Codes haben 8 Zeichen, ältere 4 Ziffern.');
   const s=await getDoc(D('codes',code));if(!s.exists())bad('Diesen Code gibt es nicht.');
   const t=s.data().fid;if(C.ids.includes(t))bad('Du bist dort schon dabei oder hast schon angefragt.');
   const w=writeBatch(db);w.set(D('families',t,'requests',me()),{name:myName(),at:serverTimestamp()});
@@ -186,7 +187,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='c-sel'){C.cur=id;watch();refresh()}
     else if(a==='c-newfam')open('<h2>Neue Familie</h2><label>Name der Familie<input id="c-fn" autocomplete="off"></label>'+btns('c-savefam'));
     else if(a==='c-savefam'){await newFam(v('#c-fn'));dlg.close()}
-    else if(a==='c-join')open('<h2>Mit Code beitreten</h2><label>Familiencode (4 Ziffern)<input id="c-cd" inputmode="numeric" maxlength="4" autocomplete="off"></label>'+btns('c-savejoin'));
+    else if(a==='c-join')open('<h2>Mit Code beitreten</h2><label>Familiencode<input id="c-cd" maxlength="8" autocapitalize="characters" autocomplete="off"></label>'+btns('c-savejoin'));
     else if(a==='c-savejoin'){await joinFam(v('#c-cd'));dlg.close()}
     else if(a==='c-ok'){const r=C.req.find(x=>x.id===id),w=writeBatch(db);
       w.set(D('families',fid,'members',id),{name:r.name,admin:false});w.delete(D('families',fid,'requests',id));await w.commit()}
