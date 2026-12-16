@@ -1,5 +1,5 @@
 /* LYFEEL – Lernkarten: Stapel, Karten anlegen, Abfragen mit Wiederholung (Leitner-System).
-   Zugang: Schule → Lernkarten und Mehr → Lernkarten. Daten in S.cards. */
+   Zugang: nur über Schule → Lernkarten. Daten in S.cards. */
 (()=>{
 if(window.__lk)return;window.__lk=1;
 const pad=n=>String(n).padStart(2,'0');
@@ -89,7 +89,6 @@ views.cards=()=>{
 
 const wrap=(name,fn)=>{const hv=()=>{if(typeof views==='undefined'||!views[name]||views[name].__lk)return false;const c=views[name];const w=function(){let h=c.apply(this,arguments);try{if(typeof h==='string')h=fn(h)||h}catch(e){}return h};w.__lk=1;views[name]=w;return true};hv();let n=0;const iv=setInterval(()=>{hv();if(++n>40)clearInterval(iv)},250)};
 wrap('school',h=>{if(h.includes('data-act="lk-tab"'))return h;const k='<div class="chips school-tabs">';const i=h.indexOf(k);if(i<0)return h;const j=h.indexOf('</div>',i);return j<0?h:h.slice(0,j)+tabChip()+h.slice(j)});
-wrap('more',h=>h.replace(/<div class=.more-grid.>/,m=>m+`<button class='more-card' data-act='go' data-v='cards'><span class='more-icon'>🗂</span><span class='more-copy'><b>Lernkarten</b><small>Karteikarten zum Lernen</small></span><span class='more-arrow'>›</span></button>`));
 
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 document.addEventListener('click',e=>{
