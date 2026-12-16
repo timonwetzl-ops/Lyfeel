@@ -52,7 +52,7 @@ wrap('tasks',h=>{const d=today(),ts=(S.tasks||[]).filter(t=>!t.archived);
   const m=h.match(/<p class="sub">[^<]*<\/p>/);return m?h.replace(m[0],m[0]+card):h+card});
 
 /* ---------- Schule: Countdown zur nächsten Arbeit ---------- */
-wrap('school',h=>{const d=today();
+wrap('school',h=>{if(h.includes('<h3>Nächste Arbeit</h3>'))return null;const d=today();
   const list=(S.school||[]).filter(x=>!x.done&&x.d&&x.d>=d&&/arbeit|test|klausur|prüfung|schulaufgabe/i.test(x.k||'')).sort((a,b)=>a.d.localeCompare(b.d));
   const n=list[0];let body;
   if(n){const days=Math.round((new Date(n.d+'T12:00')-new Date(d+'T12:00'))/864e5);const when=days===0?'heute':days===1?'morgen':'in '+days+' Tagen';
