@@ -46,7 +46,7 @@ const wrap=()=>{
   const w=function(){
     let h=c.apply(this,arguments);
     try{
-      if(typeof h!=='string')return h;
+      if(typeof h!=='string'||h.includes('data-act="ag-on"'))return h;
       if(!on)return h.replace('<button data-act="x-today">Heute</button>','<button data-act="ag-on">Agenda</button><button data-act="x-today">Heute</button>');
       const chips=(h.match(/<div class="chips vsw">[\s\S]*?<\/div>/)||[''])[0].replace(/ class="on"/g,'').replace('<button data-act="x-today">Heute</button>','<button class="on" data-act="ag-on">Agenda</button><button data-act="x-today">Heute</button>');
       const fab=(h.match(/<button class="fab"[\s\S]*?<\/button>/)||[''])[0];
