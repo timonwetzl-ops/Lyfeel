@@ -8,7 +8,7 @@ const NAV_MAX=5;
 let D0=null,step=0;
 
 const has=k=>D0.use.includes(k);
-const steps=()=>['name','use',...(has('school')?['school']:[]),...(has('fam')?['fam']:[]),...(has('money')?['money']:[]),...(has('school')||has('work')?['focus']:[]),'nav','look','notify','hol','bday'];
+const steps=()=>['name','use','cal',...(has('school')?['school']:[]),...(has('fam')?['fam']:[]),...(has('money')?['money']:[]),...(has('school')||has('work')?['focus']:[]),'nav','look','notify','hol','bday'];
 const CATS=['Essen','Freizeit','Schule','Mobilität','Sonstiges'];
 const FOCUS=[25,45,60,90];const SUBJ=['Mathe','Deutsch','Englisch','Französisch','Latein','Spanisch','Biologie','Chemie','Physik','Geschichte','Geografie','Sozialkunde','Ethik','Religion','Kunst','Musik','Sport','Informatik','Wirtschaft','Technik'];const subjList=()=>(D0.subjects||'').split(/[,;\u000a]+/).map(x=>x.trim()).filter(Boolean);const isS=x=>SUBJ.some(n=>n.toLowerCase()===x.toLowerCase());
 const FIRST=[['cal_next','Termine'],['tk_today','Aufgaben'],['sc','Schule']];
@@ -27,8 +27,15 @@ function collect(){
 }
 const chip=(on,act,k,label)=>`<button class="${on?'on':''}" data-act="${act}" data-k="${k}">${label}</button>`;
 
+const CALS=[['apple','Apple Kalender'],['google','Google Kalender'],['outlook','Outlook'],['other','Andere Kalender-App'],['none','Bisher keine Kalender-App']];
+const CALHOW={apple:'Am Mac: Kalender › Ablage › Exportieren › Kalender-Archiv … (speichert eine .ics-Datei). Am iPhone gibt es keinen kompletten Export: Öffne icloud.com/calendar am Computer oder nutze einen Mac.',google:'Am Computer auf calendar.google.com: Zahnrad › Einstellungen › Importieren und exportieren › Exportieren. Die ZIP-Datei entpacken, darin liegt eine .ics-Datei pro Kalender.',outlook:'In Outlook: Datei › Speichern unter (oder Kalender › Freigeben › Kalender als .ics veröffentlichen/speichern). Du erhältst eine .ics-Datei.',other:'Suche in deiner Kalender-App nach „Exportieren“ oder „.ics“. Fast jede App kann ihren Kalender als .ics-Datei speichern.'};
 function body(){
   const s=steps()[step],L=window.LYH||{};
+  if(s==='cal')return `<h2>Welchen Kalender hattest du bisher?</h2><p class="sub">Wenn du schon einen Kalender hattest, kannst du deine Termine mitnehmen. Das ist freiwillig – du kannst auch einfach auf „Weiter“ tippen.</p>
+    <div class="chips ob-chips">${CALS.map(([k,n])=>chip(D0.calApp===k,'ob-cal',k,n)).join('')}</div>
+    ${D0.calApp&&D0.calApp!=='none'?`<p class="sub">${CALHOW[D0.calApp]}</p><p class="sub">LYFEEL bekommt dabei keinen Zugriff auf dein Konto. Du wählst nur die Datei aus, sie bleibt auf deinem Gerät.</p><label class="add" style="cursor:pointer">📥 .ics-Datei auswählen<input type="file" id="ob-ics" accept=".ics,text/calendar" style="display:none"></label>`:''}
+    ${D0.calApp==='none'?'<p class="sub">Kein Problem, du fängst einfach neu an. Später kannst du unter Mehr › Kalender verbinden jederzeit eine Datei importieren.</p>':''}
+    ${D0.icsMsg?`<p class="ki-done">${esc(D0.icsMsg)}</p>`:''}`;
   if(s==='name')return `<div class="setup-welcome"><p class="eyebrow">LYFEEL · EVERYTHING ON THE NEXT LEVEL</p><h2>Schön, dass du da bist!</h2><p class="sub">Ein paar kurze Fragen, dann ist LYFEEL ganz deins. Alles lässt sich später ändern.</p></div>
     <label>Wie heißt du?<input id="ob-name" value="${esc(D0.name)}" placeholder="Dein Vorname" autocomplete="given-name"></label>
     <label>Wann hast du Geburtstag? (freiwillig)<input id="ob-bday" type="date" value="${esc(D0.bday)}"></label>`;
@@ -117,6 +124,7 @@ document.addEventListener('click',async e=>{
     D0.famDone=D0.fam==='new'?'Familie angelegt. Euer Code ist '+r.code+'. Den findest du später auch unter Familie.':'Anfrage geschickt. Sobald ein Admin dich bestätigt, bist du dabei.';draw();return}
   if(a==='ob-next'){const er=check();if(er)D0.err=er;else{step++;if(steps()[step]==='nav')D0.nav=D0.nav.filter(x=>!hidden().includes(x))}}
   else if(a==='ob-back')step=Math.max(0,step-1);
+  else if(a==='ob-cal'){D0.calApp=D0.calApp===k?'':k;D0.icsMsg=''}
   else if(a==='ob-use')D0.use=D0.use.includes(k)?D0.use.filter(x=>x!==k):[...D0.use,k];
   else if(a==='ob-nav'){if(D0.nav.includes(k))D0.nav=D0.nav.filter(x=>x!==k);else if(D0.nav.length<NAV_MAX)D0.nav=[...D0.nav,k];else D0.err='Höchstens '+NAV_MAX+' Bereiche. Tippe erst einen anderen ab.'}
   else if(a==='ob-layout')D0.layout=k;
@@ -135,6 +143,7 @@ document.addEventListener('click',async e=>{
   else if(a==='ob-done'){await finish();return}
   draw();
 });
+document.addEventListener('change',e=>{if(e.target.id!=='ob-ics'||!e.target.files[0]||!D0)return;collect();const r=new FileReader();r.onload=()=>{try{const q=window.lyIcsImport(r.result);D0.icsMsg=q.n+' Termine importiert'+(q.sk?', '+q.sk+' übersprungen (alt oder schon vorhanden)':'')+'.'}catch(x){D0.icsMsg='Die Datei konnte nicht gelesen werden.'}draw()};r.onerror=()=>{D0.icsMsg='Die Datei konnte nicht gelesen werden.';draw()};r.readAsText(e.target.files[0])});
 document.addEventListener('change',async e=>{if(e.target.id!=='ob-tt'||!e.target.files[0])return;collect();
   try{D0.timetable=await shrink(e.target.files[0])}catch(x){D0.err='Das Foto konnte nicht geladen werden.'}draw()});
 /* Stundenplan-Foto im Bereich Schule */
