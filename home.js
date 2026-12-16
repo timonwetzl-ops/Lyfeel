@@ -68,7 +68,7 @@ const DEFS={
     if(late)l.push(find('Überfällige Aufgaben',late+' offen'));if(sc)l.push(find('Schule in 3 Tagen',sc+' Einträge'));
     return l.length?l.slice(0,LIM[s]).join('')+more(l.length,s):em('Alles in Ordnung. Keine Konflikte.')}},
   ai_conf:{cat:'KI',n:'Offene Konflikte',d:'Termine, die sich überschneiden. Regelbasiert, ohne KI-Dienst.',link:'ai',r:s=>{const l=conflicts();return l.length?l.slice(0,LIM[s]).join('')+more(l.length,s):em('Keine Überschneidungen.')}},
-  quick:{cat:'Persönliche Informationen',n:'Schnellaktionen',d:'Direkt Termin, Aufgabe, Notiz oder Erinnerung anlegen.',r:()=>`<div class="qa">${QUICK.slice(0,6).map(([n,a])=>`<button data-act="h-do" data-do="${a}">${n}</button>`).join('')}</div>`},
+  quick:{cat:'Persönliche Informationen',n:'Schnellaktionen',d:'Direkt Termin, Aufgabe, Notiz oder Erinnerung anlegen.',r:()=>`<div class="qa">${QK().slice(0,6).map(([n,a])=>`<button data-act="h-do" data-do="${a}">${n}</button>`).join('')}</div>`},
   fam_cal:{cat:'Familie',n:'Familienkalender',lock:'Braucht die Cloud-Verbindung (Firebase-Werte fehlen noch).'},
   fam_tk:{cat:'Familie',n:'Gemeinsame Aufgaben',lock:'Braucht die Cloud-Verbindung.'},
   fam_shop:{cat:'Familie',n:'Einkaufsliste',lock:'Braucht die Cloud-Verbindung.'},
@@ -79,6 +79,7 @@ const DEFS={
   goals:{cat:'Persönliche Informationen',n:'Persönliche Ziele',lock:'Gibt es noch nicht. Kommt später.'}
 };
 const QUICK=[['Termin','x-newEv'],['Aufgabe','newTask'],['Hausaufgabe','z-school-homework'],['Klassenarbeit','z-school-classwork'],['Test','z-school-test'],['Note','z-school-grade'],['Notiz','newN'],['Erinnerung','m-newR'],['Ausgabe','x-newM'],['Reise','m-newT']];
+const QK=()=>{const p=typeof S!=="undefined"&&S&&S.schoolProfile,pu=!!(p&&((p.subjects&&p.subjects.length)||p.grade));return QUICK.filter(([n,a])=>pu||!/^z-school/.test(a))};
 window.HOME_DEFS=DEFS;
 const HOME_PRESETS=[
   {id:'balanced',name:'Ausgewogen',desc:'Termine, Aufgaben und Erinnerungen',widgets:['quick','cal_next','cal_day','tk_today','rem','sc','bu']},
@@ -130,7 +131,7 @@ const libHtml=()=>{
   const cats=[...new Set(Object.values(DEFS).map(d=>d.cat))];
   return '<h2>Widget hinzufügen</h2>'+cats.map(c=>`<h2 class="cat">${c}</h2><div class="lib">`+Object.entries(DEFS).filter(([k,d])=>d.cat===c).map(([k,d])=>`<div class="lc ${d.lock?'lock':''}"><b>${d.n}</b><small style="display:block;color:var(--mut)">${d.lock||d.d}</small>${d.lock?'':`<div class="pv">${d.r('m',{})}</div><button class="btn pri" data-act="h-add" data-k="${k}">Hinzufügen</button>`}</div>`).join('')+'</div>').join('')+'<div class="btns"><button data-act="close">Schließen</button></div>';
 };
-const quickHtml=()=>'<h2>Neu erstellen</h2><div class="qa">'+QUICK.map(([n,a])=>`<button data-act="h-do" data-do="${a}">${n}</button>`).join('')+'</div><div class="btns"><button data-act="close">Abbrechen</button></div>';
+const quickHtml=()=>'<h2>Neu erstellen</h2><div class="qa">'+QK().map(([n,a])=>`<button data-act="h-do" data-do="${a}">${n}</button>`).join('')+'</div><div class="btns"><button data-act="close">Abbrechen</button></div>';
 const optHtml=w=>{const d=DEFS[w.type];return '<h2>Widget-Einstellungen</h2>'+d.opts.map(o=>`<p class="sub" style="margin-top:12px">${o.l}</p><div class="chips">${o.c.map(([n,v])=>`<button class="${((w.cfg||{})[o.k]??o.def)==v?'on':''}" data-act="h-setopt" data-id="${w.id}" data-k="${o.k}" data-v="${v}">${n}</button>`).join('')}</div>`).join('')+'<div class="btns"><button class="pri" data-act="close">Fertig</button></div>'};
 const confirm_=(t,p,act)=>open(`<h2>${t}</h2><p class="sub">${p}</p><div class="btns"><button data-act="close">Abbrechen</button><button class="pri" data-act="${act}">Ja</button></div>`);
 let lmode='rename';
