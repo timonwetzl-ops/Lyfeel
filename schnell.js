@@ -16,7 +16,7 @@ let Q=null,bypass=false;
 /* ---------- Stil ---------- */
 const st=document.createElement('style');st.textContent=`
 body.qc-on .fab{display:none!important}
-body.qc-on #main{padding-bottom:340px!important}
+body.qc-on #main{padding-bottom:62vh!important}
 .qc-blk{position:absolute;left:3px;right:3px;z-index:4;border-radius:9px;box-sizing:border-box;background:color-mix(in srgb,var(--qc,#5b6cf0) 13%,transparent);box-shadow:inset 0 0 0 2px var(--qc,#5b6cf0);touch-action:none;cursor:grab;animation:qcIn .2s cubic-bezier(.2,.8,.2,1)}
 .qc-blk:active{cursor:grabbing}
 .qc-blk span{position:absolute;left:8px;top:5px;right:8px;font-size:11.5px;font-weight:650;line-height:1.25;color:var(--fg);pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -26,7 +26,7 @@ body.qc-on #main{padding-bottom:340px!important}
 .qc-blk i.t{left:10px;top:-6px}
 .qc-blk i.b{right:10px;bottom:-6px}
 @keyframes qcIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.qc-sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(580px,100%);z-index:60;box-sizing:border-box;padding:6px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:0 -12px 44px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);animation:qcUp .28s cubic-bezier(.2,.8,.2,1);max-height:78vh;overflow:auto}
+.qc-sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;width:min(580px,100%);z-index:60;box-sizing:border-box;padding:6px 16px calc(14px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:color-mix(in srgb,var(--bg) 74%,transparent);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:0 -12px 44px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.4);animation:qcUp .28s cubic-bezier(.2,.8,.2,1);max-height:58vh;overflow:auto;overscroll-behavior:contain}
 @keyframes qcUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .qc-grab{display:block;width:38px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--fg) 25%,transparent);margin:2px auto 4px}
 .qc-top{display:flex;align-items:center;justify-content:space-between}
@@ -45,6 +45,13 @@ body.qc-on #main{padding-bottom:340px!important}
 .qc-ext label{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-size:14.5px}
 .qc-ext input[type=date],.qc-ext input[type=time]{width:auto!important;min-width:0;border:0!important;background:color-mix(in srgb,var(--fg) 7%,transparent)!important;border-radius:10px!important;padding:8px 10px!important;font-size:15px!important;color:var(--fg)}
 .qc-ext .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qc-opts{border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent);margin-top:4px;padding-top:2px}
+.qc-sheet.is-task .qc-opts{display:none}
+.qc-r{display:flex;align-items:center;gap:12px;min-height:46px;font-size:15px;color:var(--fg)}
+.qc-r>span:first-child{width:22px;text-align:center;flex:none;opacity:.8}
+.qc-r input,.qc-r select{flex:1;min-width:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--fg);font-size:15px;padding:8px 2px!important}
+.qc-r select option{color:#111}
+.qc-fl{flex:1;display:flex;align-items:center;gap:10px}.qc-fl input{flex:none;width:20px;height:20px}
 .qc-more{display:block;width:100%;min-height:44px;margin-top:2px;border:0;border-radius:14px;background:color-mix(in srgb,var(--fg) 7%,transparent);color:var(--fg);font-size:14.5px;font-weight:600;cursor:pointer}
 body.qc-silent #dlg{opacity:0!important;animation:none!important;transition:none!important}
 body.qc-silent #dlg::backdrop{background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation:none!important}
@@ -67,7 +74,7 @@ function startQ(d,s,e){
   s=clamp(s,lo,hi-SNAP);e=clamp(e==null?s+60:e,s+SNAP,hi);
   const keep=Q&&Q.title||'';
   endQ();
-  Q={d,s,e,title:keep,type:'ev',ad:false,open:false};
+  Q={d,s,e,title:keep,type:'ev',ad:false,open:true,place:'',rep:'none',al:'30',note:'',share:false};
   buildSheet();mount(true);
 }
 function fallbackForm(d){fire('x-newEv',{d})}
@@ -81,7 +88,7 @@ function mount(scroll){
   document.body.classList.add('qc-on');
   const blk=document.createElement('div');blk.className='qc-blk';blk.innerHTML=`<span></span><i class='t' data-m='top'></i><i class='b' data-m='bot'></i>`;
   blk.dataset.m='move';col.appendChild(blk);paint();
-  if(scroll)setTimeout(()=>{try{blk.scrollIntoView({block:'center',behavior:'smooth'})}catch(x){}},60);
+  if(scroll)setTimeout(()=>{try{const sp=(n=>{while(n&&n!==document.body){const o=getComputedStyle(n).overflowY;if((o==='auto'||o==='scroll')&&n.scrollHeight>n.clientHeight)return n;n=n.parentElement}return document.scrollingElement})(blk.parentElement);const r=blk.getBoundingClientRect(),top=sp===document.scrollingElement?0:sp.getBoundingClientRect().top;sp.scrollBy({top:r.top-top-innerHeight*0.2,behavior:'smooth'})}catch(x){}},60);
 }
 function paint(){
   const blk=document.querySelector('.qc-blk'),col=blk&&blk.parentNode;if(!blk||!Q)return;
@@ -104,13 +111,23 @@ function buildSheet(){
 <div class='qc-chips'><button data-qc='t-ev' class='on'>Termin</button><button data-qc='t-task'>Aufgabe</button></div>
 <button class='qc-sum' data-qc='exp'>${CLOCK}<span class='qc-st'></span><b>›</b></button>
 <div class='qc-ext'><label>Ganztägig<input type='checkbox' class='qc-ad'></label><label>Datum<input type='date' class='qc-d'></label><div class='two'><label>Von<input type='time' class='qc-s' step='900'></label><label>Bis<input type='time' class='qc-e' step='900'></label></div></div>
-<button class='qc-more' data-qc='more'>Weitere Optionen</button>`;
+<div class='qc-opts'><label class='qc-r'><span>📍</span><input class='qc-place' placeholder='Ort hinzufügen' autocomplete='off'></label>
+<label class='qc-r'><span>🔁</span><select class='qc-rep' aria-label='Wiederholen'><option value='none'>Einmalig</option><option value='daily'>Täglich</option><option value='weekly'>Wöchentlich</option><option value='monthly'>Monatlich</option><option value='yearly'>Jährlich</option></select></label>
+<label class='qc-r'><span>🔔</span><select class='qc-al' aria-label='Erinnerung'><option value=''>Keine Erinnerung</option><option value='10'>10 Minuten vorher</option><option value='30' selected>30 Minuten vorher</option><option value='60'>1 Stunde vorher</option><option value='1440'>1 Tag vorher</option></select></label>
+<label class='qc-r'><span>📝</span><input class='qc-note' placeholder='Beschreibung hinzufügen' autocomplete='off'></label>
+${window.lyFam&&lyFam.on&&lyFam.on()?`<label class='qc-r'><span>👪</span><span class='qc-fl'><input type='checkbox' class='qc-share'> Mit der Familie teilen</span></label>`:''}</div>
+<button class='qc-more' data-qc='more'>Gäste, Farbe &amp; Kalender …</button>`;
   document.body.appendChild(sh);
   const $=s=>sh.querySelector(s);
   $('.qc-title').value=Q.title||'';
   $('.qc-title').addEventListener('input',e=>{Q.title=e.target.value;paint()});
   $('.qc-title').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doSave()}});
   $('.qc-ad').addEventListener('change',e=>{Q.ad=e.target.checked;paint()});
+  $('.qc-place').addEventListener('input',e=>{Q.place=e.target.value});
+  $('.qc-note').addEventListener('input',e=>{Q.note=e.target.value});
+  $('.qc-rep').addEventListener('change',e=>{Q.rep=e.target.value});
+  $('.qc-al').addEventListener('change',e=>{Q.al=e.target.value});
+  const shr=$('.qc-share');if(shr)shr.addEventListener('change',e=>{Q.share=e.target.checked});
   $('.qc-d').addEventListener('change',e=>{const v=e.target.value;if(!v)return;Q.d=v;if(!colOf(v))ensureCol(v);mount(true)});
   $('.qc-s').addEventListener('change',e=>{if(!e.target.value)return;const len=Q.e-Q.s;Q.s=t2m(e.target.value);Q.e=Math.min(24*60-1,Q.s+len);if(Q.e<=Q.s)Q.e=Q.s+30;paint()});
   $('.qc-e').addEventListener('change',e=>{if(!e.target.value)return;let v=t2m(e.target.value);if(v<=Q.s)v=Q.s+SNAP;Q.e=v;paint()});
@@ -122,7 +139,7 @@ function syncSheet(){
   if(document.activeElement!==$('.qc-s'))$('.qc-s').value=m2t(Q.s);
   if(document.activeElement!==$('.qc-e'))$('.qc-e').value=m2t(Q.e);
   $('.qc-ad').checked=Q.ad;
-  sh.classList.toggle('open',!!Q.open);
+  sh.classList.toggle('open',!!Q.open);sh.classList.toggle('is-task',Q.type==='task');
   sh.querySelectorAll('.qc-chips button').forEach(b=>b.classList.toggle('on',b.dataset.qc===(Q.type==='task'?'t-task':'t-ev')));
 }
 
@@ -141,6 +158,13 @@ function fillForm(f){
   const ad=f.querySelector('#evx-allday');
   if(Q.ad){if(ad){ad.checked=true;ad.dispatchEvent(new Event('change'))}set('#x-s','');set('#x-e','')}
   else{if(ad&&ad.checked){ad.checked=false;ad.dispatchEvent(new Event('change'))}set('#x-s',m2t(Q.s));set('#x-e',m2t(Q.e))}
+  if(Q.type==='ev'){
+    set('#x-place',Q.place||'');set('#x-note',Q.note||'');
+    const rp=f.querySelector('#x-repeat');if(rp){rp.value=Q.rep||'none';rp.dispatchEvent(new Event('change'))}
+    const m=+Q.al;if(!Q.al){f.querySelectorAll(`[data-act='evx-delal']`).forEach(b=>b.click())}
+    else{const n=f.querySelector('.evx-n'),u=f.querySelector('.evx-u');if(n&&u){if(m%1440===0){n.value=m/1440;u.value='d'}else if(m%60===0){n.value=m/60;u.value='h'}else{n.value=m;u.value='min'}}}
+    const sc=f.querySelector('#k2-share');if(sc&&Q.share)sc.checked=true;
+  }
 }
 function doSave(){
   if(!Q)return;
