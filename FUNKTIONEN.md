@@ -49,7 +49,8 @@ Diese Liste ist aus dem Code der App zusammengestellt.
 - Startseite anpassen
 
 ## 4. Kalender
-- Ansichten: Tag, Monat, Zeitleiste, Stundenplan im Kalender
+- Ansichten: Tag, 3 Tage, Woche, Monat, Jahr, Agenda (Liste der nächsten 60 Tage, nach Tagen gruppiert, mit Terminen und fälligen Aufgaben), Zeitleiste, Stundenplan im Kalender
+- Termine im Tagesraster verschieben: Handy gedrückt halten und ziehen, Mac/PC anklicken und ziehen, auch auf einen anderen Tag (15-Minuten-Raster)
 - Neuer Termin wie bei Google Kalender:
   - Plus-Menü, dann Tagesraster öffnet sich direkt
   - Zeitblock per Tippen oder Ziehen aufziehen, oben und unten Griffe zum Verlängern, Block verschieben, 15-Minuten-Raster
@@ -101,6 +102,7 @@ Diese Liste ist aus dem Code der App zusammengestellt.
 - Schulsachen nach Fach, „Was brauche ich noch?“
 - „Nächste Arbeit“ mit Countdown
 - Stundenplan (auch als Foto)
+- Lernkarten (Karteikarten): Stapel anlegen, Karten mit Frage und Antwort, Abfragen mit „Gewusst“ und „Nochmal“ (Wiederholung nach Leitner-System), Zugang aus Schule und Mehr
 - Schulbereiche erscheinen nur mit Schulprofil
 
 ## 10. Fokus
@@ -164,3 +166,5 @@ Diese Liste ist aus dem Code der App zusammengestellt.
 - Datenschutz, Hilfe & Feedback, Konto
 - Familie verwalten
 - Größere Schrift und starke Kontraste für gute Lesbarkeit
+- Wischen von links nach rechts geht eine Seite zurück (schließt auch Fenster, Feelix und das Termin-Blatt)
+- Laptop-Ansicht ab 1024 px Breite: Seitenleiste links, breiter Inhalt
