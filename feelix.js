@@ -4,10 +4,6 @@
    Alle Änderungen zeigt Feelix erst als Vorschlag – erst nach „Ausführen“ wird etwas geändert.
    Geburtstage, Familie und Notizen werden nie an die KI geschickt. */
 (()=>{
-const V='https://www.gstatic.com/firebasejs/12.8.0/';
-const CFG={apiKey:'AIzaSyCIYcu6qWQBcgbU8fSIPN5B08fFCkXSgRA',authDomain:'lyfeel-ki.firebaseapp.com',projectId:'lyfeel-ki',storageBucket:'lyfeel-ki.firebasestorage.app',messagingSenderId:'926208583819',appId:'1:926208583819:web:5a514763d7f66215cc0c8e'};
-const SITE='6LdyhEIuAAAAAFzGUxRHHXhUt2ayOcHwiUIzEg7j';
-const MODELS=['gemini-3.5-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-flash-lite-latest'];
 const RULES='Du bist Feelix, der fröhliche KI-Helfer in der Planer-App LYFEEL. Du bist freundlich, motivierend, ein bisschen witzig und duzt alle. Du benutzt ab und zu ein Emoji, aber nicht zu viele. Die Nutzer können Kinder und Jugendliche sein: Antworte immer auf Deutsch, kurz, klar und altersgerecht. Du hilfst bei Terminen, Aufgaben, Schule, Noten, Lernen und Planung. Bei Hausaufgaben erklärst du Schritt für Schritt und stellst Rückfragen, aber du gibst keine fertigen Lösungen zum Abschreiben. Keine Inhalte für Erwachsene, keine Gewalt, nichts Gefährliches. Frag nie von dir aus nach Schule, Klasse, Fächern, Hausaufgaben oder Noten – nur wenn der Nutzer selbst davon anfängt oder in den Angaben unten ein Schulbereich steht. Ist jemand 16 oder älter oder erwachsen, gehst du nicht von Schule aus. Frage nie nach persönlichen Daten wie Adresse, Telefonnummer oder Passwörtern. Wenn jemand traurig ist, Angst hat oder gemobbt wird, sei einfühlsam und ermutige, mit Eltern oder einer Vertrauensperson zu sprechen; die Nummer gegen Kummer erreicht man kostenlos unter 116 111.';
 const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer, "aktionen": Liste}. Mögliche Aktionen: '
 +'{"tun":"neu","typ":"termin|aufgabe|schule|erinnerung","titel":"...","datum":"JJJJ-MM-TT","uhrzeit":"HH:MM","dauer":Minuten,"art":"Hausaufgabe|Klassenarbeit|Test|Prüfung","fach":"..."}; '
@@ -27,14 +23,7 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;
 let setupMode=false;const SETUP=' EINRICHTUNG LÄUFT: Du richtest LYFEEL gerade gemeinsam mit einem neuen Nutzer ein. Stelle immer nur EINE kurze Frage auf einmal, in dieser Reihenfolge: 1) Vorname und Alter, 2) NUR wenn der Nutzer jünger als 16 ist oder selbst sagt, dass er zur Schule geht: Klasse und Schulfächer – sonst überspringe die Schule komplett und frag nach Beruf oder Ausbildung, 3) feste Termine jede Woche (Training, Musikschule, Arbeit, Kurse – mit Tag und Uhrzeit), 4) anstehende Termine und Aufgaben (bei Schülern auch Tests oder Hausaufgaben), 5) Hobbys und was er gern in der Freizeit macht. Schlage nach jeder Antwort sofort passende Aktionen vor (profil, fach, neu mit wiederholung woechentlich). Wenn alles erledigt ist, sag fröhlich, dass LYFEEL fertig eingerichtet ist und was man jetzt machen kann.';
 let full=false,K=null,busy=false,open_=false,hist=[],img=null,pend=null,refs={},rec=null,listening=false;
-async function load(){if(K)return K;const [A,C,I]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-app-check.js'),import(V+'firebase-ai.js')]);
-const app=A.getApps().find(a=>a.name==='lyfeel-ki')||A.initializeApp(CFG,'lyfeel-ki');
-try{C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE),isTokenAutoRefreshEnabled:true})}catch(e){}
-K={I,ai:I.getAI(app,{backend:new I.GoogleAIBackend()})};return K}
-async function ask(parts){const k=await load();let last;const n=kiUsed()+1;S.kiUse={d:iso(new Date()),n};save();
-const start=Math.min(Math.floor((n-1)/10),MODELS.length-1);
-for(const m of MODELS.slice(start)){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:RULES,generationConfig:{responseMimeType:'application/json',maxOutputTokens:4000}});const r=await g.generateContent(parts);return r.response.text()}
-catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
+const ask=parts=>LyKI.generate({system:RULES,parts,config:{responseMimeType:'application/json',maxOutputTokens:4000}});
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const n=new Date();return n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+iso(n)+'), '+pad2(n.getHours())+':'+pad2(n.getMinutes())+' Uhr'};
 /* Kontext mit kurzen Kennungen – nur Termine, Aufgaben, Schule, Erinnerungen und Fächer */
