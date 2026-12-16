@@ -81,7 +81,7 @@ window.lyfeelGateRefresh=()=>{if($('#gate')&&!C.user)showGate()};
 
 /* ---------- Alle Daten im Konto speichern ---------- */
 const OWN='lyfeel.owner',DATA=uid=>D('users',uid,'data','main');
-let pushT=null,lastPushed='',syncUid=null,unsubData=()=>{};
+let pushT=null,lastPushed='',syncUid=null,keepLocal=false,unsubData=()=>{};
 const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return true;const j=JSON.stringify(S);if(j===lastPushed)return true;
   if(lastPushed&&window.lySicherung&&!window.lySicherung.erlaubt(lastPushed,j))return false;
   if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return false}
@@ -117,7 +117,7 @@ async function startSync(u){
 let hadUser=false;
 U.onAuthStateChanged(au,u=>{
   if(u){if(!hadUser){hadUser=true;startSync(u).catch(e=>{console.warn(e);gateMsg("Da ist etwas schiefgelaufen ("+((e&&(e.code||e.message))||"unbekannt")+").",true,true)})}}
-  else{if(hadUser){unsubData();syncUid=null;localStorage.removeItem(KEY);localStorage.removeItem(OWN);location.reload();return}showGate()}
+  else{if(hadUser){unsubData();syncUid=null;if(!keepLocal)localStorage.removeItem(KEY);localStorage.removeItem(OWN);location.reload();return}showGate()}
 
   uu();stopF();Object.assign(C,{user:u,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],ready:true});
   if(u)uu=onSnapshot(D('users',u.uid),s=>{C.ids=(s.data()||{}).fids||[];loadFams()},()=>{});
@@ -164,6 +164,41 @@ window.cloudView=()=>{
   return h+'<br><button class="add" data-act="c-out">Abmelden</button>';
 };
 
+async function reauth(u){
+  const ids=(u.providerData||[]).map(x=>x.providerId);
+  if(ids.includes('password')){const pw=($('#c-dpw')||{}).value||'';if(!pw)bad('Bitte gib dein Passwort ein.');await U.reauthenticateWithCredential(u,U.EmailAuthProvider.credential(u.email,pw))}
+  else if(ids.includes('google.com')){const p=new U.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});await U.reauthenticateWithPopup(u,p)}
+  else if(ids.includes('apple.com')){await U.reauthenticateWithPopup(u,new U.OAuthProvider('apple.com'))}
+  else bad('Für dieses Konto geht das Löschen gerade nicht. Melde dich ab und wieder an und versuche es nochmal.');
+}
+async function delAccount(u){
+  const uid=u.uid,plan=[];
+  for(const fid of [...new Set(C.ids)]){
+    let mem=[],isMem=false;
+    try{const ms=await F.getDocs(K('families',fid,'members'));mem=ms.docs.map(d=>({id:d.id,...d.data()}));isMem=mem.some(m=>m.id===uid)}catch(e){isMem=false}
+    const rest=mem.filter(m=>m.id!==uid);
+    if(isMem&&rest.length&&!rest.some(m=>m.admin))bad('In einer deiner Familien bist du der einzige Admin. Ernenne zuerst jemand anderen zum Admin oder verlasse die Familie. Es wurde nichts gelöscht.');
+    plan.push({fid,isMem,last:isMem&&!rest.length});
+  }
+  /* ab hier wird gelöscht: nichts mehr hochladen */
+  clearTimeout(pushT);pushT=null;unsubData();syncUid=null;keepLocal=true;
+  try{
+    for(const p of plan){
+      const w=writeBatch(db);
+      if(!p.isMem){w.delete(D('families',p.fid,'requests',uid))}
+      else if(p.last){
+        const fs=await getDoc(D('families',p.fid));
+        (await F.getDocs(K('families',p.fid,'shopping'))).docs.forEach(d=>w.delete(d.ref));
+        (await F.getDocs(K('families',p.fid,'requests'))).docs.forEach(d=>w.delete(d.ref));
+        const cd=fs.exists()?fs.data().code:null;if(cd)w.delete(D('codes',cd));
+        w.delete(D('families',p.fid,'members',uid));w.delete(D('families',p.fid));
+      }else w.delete(D('families',p.fid,'members',uid));
+      try{await w.commit()}catch(e){if(!(e&&e.code==='permission-denied'&&!p.isMem))throw e}
+    }
+    const w2=writeBatch(db);w2.delete(DATA(uid));w2.delete(D('users',uid));await w2.commit();
+    await U.deleteUser(u);
+  }catch(e){keepLocal=false;console.warn('Konto löschen',e);throw e}
+}
 document.addEventListener('click',async ev=>{
   const b=ev.target.closest('[data-act^="c-"]');if(!b)return;
   const a=b.dataset.act,id=b.dataset.id,v=s=>(($(s)||{}).value||'').trim(),fid=C.cur;
@@ -176,6 +211,10 @@ document.addEventListener('click',async ev=>{
     else if(a==='c-google')await social('google');
     else if(a==='c-apple')await social('apple');
     else if(a==='c-out'){if(!(await pushNow())){const t='Abmelden gerade nicht möglich: Deine letzten Änderungen konnten noch nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es gleich noch einmal, sonst gehen sie verloren.';if(window.lyfeelGateRefresh&&$('#gate')&&!C.user)gateMsg(t,true,true);else ban0(t);return}await U.signOut(au)}
+    else if(a==='c-del'){const pwd=C.user&&(C.user.providerData||[]).some(x=>x.providerId==='password');
+      open('<h2>Konto löschen?</h2><p class="sub">Dein Konto und deine Daten in der Cloud werden endgültig gelöscht. Du verlässt alle Familien; Familien, in denen du allein bist, werden gelöscht. Deine Daten auf diesem Gerät bleiben erhalten. Das kann nicht rückgängig gemacht werden. Tipp: Mach vorher unter „Backup und Daten“ einen Export.</p>'+(pwd?'<label>Dein Passwort<input id="c-dpw" type="password" autocomplete="current-password"></label>':'<p class="sub">Du meldest dich zur Bestätigung noch einmal mit deinem Anbieter an.</p>')+'<label>Tippe LÖSCHEN zur Bestätigung<input id="c-dtx" autocomplete="off"></label><div class="btns"><button data-act="close">Abbrechen</button><button class="pri" data-act="c-del2">Konto endgültig löschen</button></div>')}
+    else if(a==='c-del2'){if(v('#c-dtx').toUpperCase()!=='LÖSCHEN')bad('Bitte tippe zur Bestätigung LÖSCHEN.');
+      const u=C.user;if(!u)bad('Du bist nicht angemeldet.');await reauth(u);await delAccount(u)}
     else if(a==='c-gmode'){gMode=gMode==='reg'?'login':'reg';C.mail=v('#g-mail');showGate()}
     else if(a==='c-glogin'){C.mail=v('#g-mail');await U.signInWithEmailAndPassword(au,C.mail,$('#g-pw').value)}
     else if(a==='c-greg'){C.mail=v('#g-mail');const n=v('#g-name');if(!n)bad('Bitte gib deinen Namen ein.');pwCheck($('#g-pw').value,C.mail,n);window.lyfeelPendingName=n;
@@ -189,7 +228,7 @@ document.addEventListener('click',async ev=>{
     else if(a==='c-savefam'){await newFam(v('#c-fn'));dlg.close()}
     else if(a==='c-join')open('<h2>Mit Code beitreten</h2><label>Familiencode<input id="c-cd" maxlength="8" autocapitalize="characters" autocomplete="off"></label>'+btns('c-savejoin'));
     else if(a==='c-savejoin'){await joinFam(v('#c-cd'));dlg.close()}
-    else if(a==='c-ok'){const r=C.req.find(x=>x.id===id),w=writeBatch(db);
+    else if(a==='c-ok'){if(C.mem.length>=9)bad('Eine Familie kann höchstens 9 Personen haben. Du kannst für weitere Personen eine zweite Familie anlegen.');const r=C.req.find(x=>x.id===id),w=writeBatch(db);
       w.set(D('families',fid,'members',id),{name:r.name,admin:false});w.delete(D('families',fid,'requests',id));await w.commit()}
     else if(a==='c-no')await deleteDoc(D('families',fid,'requests',id));
     else if(a==='c-adm'||a==='c-rm'){const m=C.mem.find(x=>x.id===id);
