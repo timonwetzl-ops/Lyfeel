@@ -31,7 +31,7 @@ function ghostFor(t){
   const el=document.createElement('main');el.id='main';el.setAttribute('aria-hidden','true');
   el.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;overflow:hidden;z-index:4;pointer-events:none;margin:0 auto;background:'+bg+';will-change:transform,filter';
   if(h)el.innerHTML=h;
-  t.main.insertAdjacentElement('afterend',el);
+  t.el.insertAdjacentElement('afterend',el);
   return el;
 }
 function prep(t){
