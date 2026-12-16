@@ -1,0 +1,21 @@
+/* LYFEEL – Start- und Anmeldebildschirm: Aurora-Hintergrund, Glas-Karte, App-Icon statt breitem Logo. */
+.gate{background:radial-gradient(900px 520px at 12% -8%,rgba(139,92,246,.42),transparent 62%),radial-gradient(760px 520px at 100% 4%,rgba(14,165,233,.32),transparent 58%),radial-gradient(900px 640px at 50% 118%,rgba(79,70,229,.38),transparent 62%),var(--bg,#060816)!important;color:var(--fg,#f5f6ff)}
+.gate-in{margin:auto;max-width:400px;animation:gateIn .5s cubic-bezier(.2,.8,.2,1)}
+.gate-in:has(input){padding:26px 22px 22px;border-radius:28px;background:color-mix(in srgb,var(--bg,#060816) 58%,transparent);-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:0 22px 60px rgba(0,0,0,.3),inset 0 0 0 1px color-mix(in srgb,var(--fg,#fff) 12%,transparent)}
+.gate .logofull{display:block;margin:0 auto 16px;width:84px!important;height:84px!important;border-radius:22px;content:url(/icon.svg);box-shadow:0 14px 36px rgba(99,102,241,.5)}
+.gate-in:not(:has(input)){text-align:center}
+.gate-in:not(:has(input)) .logofull{animation:gatePulse 1.6s ease-in-out infinite}
+.gate-in:not(:has(input)) .sub{opacity:.7;letter-spacing:.04em}
+.gate h1{text-align:center;font-size:27px;margin:4px 0 6px}
+.gate .sub{text-align:center}
+.gate label{display:block;margin-top:12px;font-size:13px;opacity:.85}
+.gate input{width:100%;box-sizing:border-box;margin-top:6px;height:48px;padding:0 14px;border-radius:14px;border:0!important;background:color-mix(in srgb,var(--fg,#fff) 8%,transparent)!important;color:var(--fg,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg,#fff) 12%,transparent)}
+.gate input:focus{outline:0;box-shadow:inset 0 0 0 2px #8b5cf6}
+.gate .gate-alt button{height:50px;border-radius:14px!important;border:0!important;background:color-mix(in srgb,var(--fg,#fff) 8%,transparent)!important;color:var(--fg,#fff)!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--fg,#fff) 14%,transparent);transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.gate .gate-main{height:52px;border-radius:14px!important;border:0!important;background:linear-gradient(135deg,#8b5cf6,#4f46e5 55%,#0ea5e9)!important;color:#fff!important;box-shadow:0 12px 28px rgba(79,70,229,.45);transition:transform .15s cubic-bezier(.2,.8,.2,1)}
+.gate button:active{transform:scale(.97)}
+.gate .gate-or{opacity:.6}
+.gate .gate-link{display:inline-block;margin-top:6px;text-align:center;width:100%}
+@keyframes gateIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes gatePulse{0%,100%{transform:scale(1);opacity:.9}50%{transform:scale(1.07);opacity:1}}
+@media (prefers-reduced-motion:reduce){.gate-in,.gate-in .logofull{animation:none!important}}
