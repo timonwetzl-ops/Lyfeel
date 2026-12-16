@@ -24,7 +24,7 @@ const SPEC=' Antworte NUR mit einem JSON-Objekt: {"antwort": Text an den Nutzer,
 const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;
 let setupMode=false;const SETUP=' EINRICHTUNG LÄUFT: Du richtest LYFEEL gerade gemeinsam mit einem neuen Nutzer ein. Stelle immer nur EINE kurze Frage auf einmal, in dieser Reihenfolge: 1) Vorname und Alter, 2) NUR wenn der Nutzer jünger als 16 ist oder selbst sagt, dass er zur Schule geht: Klasse und Schulfächer – sonst überspringe die Schule komplett und frag nach Beruf oder Ausbildung, 3) feste Termine jede Woche (Training, Musikschule, Arbeit, Kurse – mit Tag und Uhrzeit), 4) anstehende Termine und Aufgaben (bei Schülern auch Tests oder Hausaufgaben), 5) Hobbys und was er gern in der Freizeit macht. Schlage nach jeder Antwort sofort passende Aktionen vor (profil, fach, neu mit wiederholung woechentlich). Wenn alles erledigt ist, sag fröhlich, dass LYFEEL fertig eingerichtet ist und was man jetzt machen kann.';
 let full=false,K=null,busy=false,open_=false,hist=[],img=null,pend=null,refs={},rec=null,listening=false;
-const ask=parts=>LyKI.generate({system:RULES,parts,config:{responseMimeType:'application/json',maxOutputTokens:4000}});
+const ask=parts=>LyKI.generate({system:RULES+(window.lyNeuText?window.lyNeuText():''),parts,config:{responseMimeType:'application/json',maxOutputTokens:4000}});
 const pad2=n=>String(n).padStart(2,'0');
 const today=()=>{const n=new Date();return n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+iso(n)+'), '+pad2(n.getHours())+':'+pad2(n.getMinutes())+' Uhr'};
 /* Kontext mit kurzen Kennungen – nur Termine, Aufgaben, Schule, Erinnerungen und Fächer */
