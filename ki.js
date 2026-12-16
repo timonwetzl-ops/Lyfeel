@@ -2,20 +2,10 @@
    1) Schnell eintragen mit normalen Sätzen  2) Chat, der die eigenen Termine, Aufgaben und Schulsachen kennt.
    Die KI wird erst geladen, wenn man sie benutzt. Geburtstage und Familiendaten werden nicht geschickt. */
 (()=>{
-const V='https://www.gstatic.com/firebasejs/12.8.0/';
-const CFG={apiKey:'AIzaSyCIYcu6qWQBcgbU8fSIPN5B08fFCkXSgRA',authDomain:'lyfeel-ki.firebaseapp.com',projectId:'lyfeel-ki',storageBucket:'lyfeel-ki.firebasestorage.app',messagingSenderId:'926208583819',appId:'1:926208583819:web:5a514763d7f66215cc0c8e'};
-const SITE='6LdyhEIuAAAAAFzGUxRHHXhUt2ayOcHwiUIzEg7j';
-const MODELS=['gemini-3.5-flash','gemini-3-flash-preview','gemini-3.5-flash-lite','gemini-flash-lite-latest'];
 const RULES='Du bist der freundliche Assistent der Planer-App LYFEEL. Die Nutzer können Kinder und Jugendliche sein. Antworte immer auf Deutsch, kurz, klar und altersgerecht. Hilf beim Planen von Terminen, Aufgaben, Schule und Lernen. Bei Hausaufgaben erklärst du Schritt für Schritt und stellst Rückfragen, aber du gibst keine fertigen Lösungen zum Abschreiben. Keine Inhalte für Erwachsene, keine Gewalt, nichts Gefährliches. Frage nie nach persönlichen Daten wie Adresse, Telefonnummer oder Passwörtern. Wenn jemand traurig ist, Angst hat oder gemobbt wird, sei einfühlsam und ermutige, mit Eltern oder einer Vertrauensperson zu sprechen; die Nummer gegen Kummer erreicht man kostenlos unter 116 111.';
 const T={termin:'Termin',aufgabe:'Aufgabe',schule:'Schule',erinnerung:'Erinnerung'};
 /* Pro Person und Tag: Nachricht 1-10 bestes Modell, ab 11 eins runter, ab 21 noch eins usw. */const kiUsed=()=>S.kiUse&&S.kiUse.d===iso(new Date())?S.kiUse.n:0;let K=null,busy=false,chat=[],qa=null,err='',note='';
-async function load(){if(K)return K;const [A,C,I]=await Promise.all([import(V+'firebase-app.js'),import(V+'firebase-app-check.js'),import(V+'firebase-ai.js')]);
-const app=A.getApps().find(a=>a.name==='lyfeel-ki')||A.initializeApp(CFG,'lyfeel-ki');
-try{C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(SITE),isTokenAutoRefreshEnabled:true})}catch(e){}
-K={I,ai:I.getAI(app,{backend:new I.GoogleAIBackend()})};return K}
-async function ask(prompt,json){const k=await load();let last;
-const n=kiUsed()+1;S.kiUse={d:iso(new Date()),n};save();const start=Math.min(Math.floor((n-1)/10),MODELS.length-1);for(const m of MODELS.slice(start)){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:RULES,generationConfig:json?{responseMimeType:'application/json'}:{maxOutputTokens:900}});const r=await g.generateContent(prompt);return r.response.text()}
-catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
+const ask=(prompt,json)=>LyKI.generate({system:RULES,parts:prompt,config:json?{responseMimeType:'application/json'}:{maxOutputTokens:900}});
 const today=()=>{const n=new Date();return n.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' ('+iso(n)+')'};
 /* Nur Termine, Aufgaben und Schule der nächsten 14 Tage – keine Geburtstage, keine Familie */
 function ctx(){const end=new Date();end.setDate(end.getDate()+14);const e=iso(end),ev=[];
