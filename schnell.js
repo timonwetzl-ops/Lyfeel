@@ -47,6 +47,8 @@ body.qc-on #main{padding-bottom:62vh!important}
 .qc-ext .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .qc-opts{border-top:1px solid color-mix(in srgb,var(--fg) 10%,transparent);margin-top:4px;padding-top:2px}
 .qc-sheet.is-task .qc-opts{display:none}
+.qc-grab{cursor:pointer;padding:0}.qc-exp{border:0;background:transparent;color:var(--fg);opacity:.65;font-size:13.5px;font-weight:600;height:40px;padding:0 12px;border-radius:20px;cursor:pointer}
+.qc-sheet.compact{max-height:none;overflow:visible}.qc-sheet.compact :is(.qc-chips,.ft-tpl,.qc-sum,.qc-ext,.qc-opts,.qc-more){display:none!important}.qc-sheet:not(.compact) .qc-exp{display:none}
 .qc-r{display:flex;align-items:center;gap:12px;min-height:46px;font-size:15px;color:var(--fg)}
 .qc-r>span:first-child{width:22px;text-align:center;flex:none;opacity:.8}
 .qc-r input,.qc-r select{flex:1;min-width:0;border:0!important;outline:0;background:transparent!important;box-shadow:none!important;color:var(--fg);font-size:15px;padding:8px 2px!important}
@@ -105,8 +107,8 @@ function paint(){
 /* ---------- Glas-Blatt ---------- */
 const CLOCK=`<svg viewBox='0 0 24 24' width='22' height='22' fill='none' stroke='currentColor' stroke-width='1.7' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/></svg>`;
 function buildSheet(){
-  const sh=document.createElement('div');sh.className='qc-sheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Neuer Termin');
-  sh.innerHTML=`<i class='qc-grab'></i><div class='qc-top'><button class='qc-x' data-qc='x' aria-label='Schließen'>✕</button><button class='qc-save' data-qc='save'>Speichern</button></div>
+  const sh=document.createElement('div');sh.className='qc-sheet compact';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Neuer Termin');
+  sh.innerHTML=`<i class='qc-grab' data-qc='grab'></i><div class='qc-top'><button class='qc-x' data-qc='x' aria-label='Schließen'>✕</button><button class='qc-exp' data-qc='expand'>Details ▴</button><button class='qc-save' data-qc='save'>Speichern</button></div>
 <input class='qc-title' placeholder='Titel hinzufügen' autocomplete='off' enterkeyhint='done' aria-label='Titel'>
 <div class='qc-chips'><button data-qc='t-ev' class='on'>Termin</button><button data-qc='t-task'>Aufgabe</button></div>
 <button class='qc-sum' data-qc='exp'>${CLOCK}<span class='qc-st'></span><b>›</b></button>
@@ -193,6 +195,7 @@ document.addEventListener('click',e=>{
   if(q&&Q){e.stopPropagation();const a=q.dataset.qc;
     if(a==='x')endQ();else if(a==='save')doSave();else if(a==='more')more();
     else if(a==='exp'){Q.open=!Q.open;syncSheet()}
+    else if(a==='expand'||a==='grab'){const sh0=document.querySelector('.qc-sheet');if(sh0)sh0.classList.toggle('compact')}
     else if(a==='t-ev'){Q.type='ev';syncSheet()}else if(a==='t-task'){Q.type='task';syncSheet()}
     return}
   if(!e.target.closest)return;
