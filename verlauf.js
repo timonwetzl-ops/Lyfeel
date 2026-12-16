@@ -2,14 +2,14 @@
    Nur Titel, nur auf diesem Gerät. Es wird nichts gesendet. */
 (()=>{
 if(window.lyVerlauf)return;
-const LOG='lyfeel.verlauf',MAXN=100;
+const MAXN=100;const LOG0='lyfeel.verlauf.';const LOGK=()=>{let o='';try{o=localStorage.getItem('lyfeel.owner')||''}catch(e){}return LOG0+(o||'lokal')};
 const LAB={events:['Termin','Termine'],tasks:['Aufgabe','Aufgaben'],notes:['Notiz','Notizen']};
 const KEYN=()=>typeof KEY==='string'?KEY:'lyfeel.v1';
 const esc2=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ttl=x=>String((x&&(x.t||x.title||x.name||x.text))||'ohne Titel').replace(/\s+/g,' ').slice(0,60);
 const parse=j=>{try{return JSON.parse(j)}catch(e){return null}};
-const rd=()=>{try{const a=JSON.parse(localStorage.getItem(LOG)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
-const wr=a=>{try{localStorage.setItem(LOG,JSON.stringify(a.slice(-MAXN)))}catch(e){}};
+const rd=()=>{try{const a=JSON.parse(localStorage.getItem(LOGK())||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};
+const wr=a=>{try{localStorage.setItem(LOGK(),JSON.stringify(a.slice(-MAXN)))}catch(e){}};
 const maps=o=>{const m={};Object.keys(LAB).forEach(k=>{m[k]=new Map();(o&&Array.isArray(o[k])?o[k]:[]).forEach(x=>{if(x&&typeof x==='object'&&x.id!==undefined)m[k].set(String(x.id),x)})});return m};
 const diff=(a,b)=>{const out=[];Object.keys(LAB).forEach(k=>{const A=a[k],B=b[k];
   B.forEach((x,id)=>{if(!A.has(id))out.push([k,'neu',ttl(x)]);else if(JSON.stringify(A.get(id))!==JSON.stringify(x))out.push([k,'geändert',ttl(x)])});
