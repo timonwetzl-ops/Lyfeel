@@ -1,5 +1,6 @@
 /* LYFEEL – quadratisches App-Icon für „Zum Home-Bildschirm“ (iPhone): wird aus icon-maskable.svg als PNG erzeugt. */
 (function(){
+  try{if(localStorage.getItem('lyfeel-icon'))return}catch(e){}
   try{
     var img=new Image();
     img.onload=function(){
