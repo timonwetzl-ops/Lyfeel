@@ -79,13 +79,14 @@ window.lyfeelGateRefresh=()=>{if($('#gate')&&!C.user)showGate()};
 const OWN='lyfeel.owner',DATA=uid=>D('users',uid,'data','main');
 let pushT=null,lastPushed='',syncUid=null,unsubData=()=>{};
 const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return true;const j=JSON.stringify(S);if(j===lastPushed)return true;
+  if(lastPushed&&window.lySicherung&&!window.lySicherung.erlaubt(lastPushed,j))return false;
   if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return false}
   lastPushed=j;try{await Promise.race([setDoc(DATA(syncUid),{json:j,at:serverTimestamp()}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);return true}catch(e){lastPushed='';console.warn('Sync',e);return false}};
 window.lyfeelPush=()=>{if(!syncUid)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)};
 window.lyfeelFlush=()=>pushNow();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow()});
 const ban0=t=>{if($('#ban'))return;const b=document.createElement('div');b.id='ban';b.innerHTML=`<span>${esc(t)}</span><button data-act="m-okban">OK</button>`;document.body.prepend(b)};
-const applyRemote=j=>{localStorage.setItem(KEY,j);const o=JSON.parse(j);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,EMPTY(),o)};
+const applyRemote=j=>{if(window.lySicherung)window.lySicherung.vorUeberschreiben(JSON.stringify(S));localStorage.setItem(KEY,j);const o=JSON.parse(j);Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,EMPTY(),o)};
 async function startSync(u){
   const local=localStorage.getItem(KEY)||'',owner=localStorage.getItem(OWN);
   gateMsg0('Angemeldet als '+(u.displayName||u.email||'')+'. Deine Daten werden geladen …');
@@ -100,7 +101,7 @@ async function startSync(u){
     if(owner&&owner!==u.uid){localStorage.removeItem(KEY);localStorage.setItem(OWN,u.uid);location.reload();return}
     localStorage.setItem(OWN,u.uid);syncUid=u.uid;await pushNow();
   }else{
-    if(remote!==local){if(local&&!owner)localStorage.setItem(KEY+'.vor-anmeldung',local);localStorage.setItem(KEY,remote);localStorage.setItem(OWN,u.uid);location.reload();return}
+    if(remote!==local){if(local&&window.lySicherung)await Promise.race([window.lySicherung.vorUeberschreiben(local),new Promise(r=>setTimeout(r,2000))]);if(local&&!owner)localStorage.setItem(KEY+'.vor-anmeldung',local);localStorage.setItem(KEY,remote);localStorage.setItem(OWN,u.uid);location.reload();return}
     localStorage.setItem(OWN,u.uid);
   }
   syncUid=u.uid;lastPushed=JSON.stringify(S);
