@@ -106,3 +106,12 @@ const st=document.createElement('style');st.textContent=`
 #main .more-card{background:color-mix(in srgb,var(--bg) 90%,#fff 5%)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .ix-steps{display:grid;gap:6px;font-size:14px;color:var(--mut);margin-bottom:10px}.ix-steps p{margin:0}.ix-steps b{color:var(--fg)}`;document.head.appendChild(st);
 })();
+/* Update-Hinweis: prüft version.json; bei neuer Version erscheint ein Hinweis zum Neuladen. Daten und Anmeldung bleiben erhalten (localStorage/Firebase werden nicht angefasst). */
+(()=>{let cur=null,shown=false;
+const bar=()=>{if(shown||document.getElementById('upd-bar'))return;shown=true;const d=document.createElement('div');d.id='upd-bar';d.setAttribute('role','status');
+d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom,0px));max-width:420px;margin:0 auto;z-index:500;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border-radius:16px;background:var(--fg);color:var(--bg);box-shadow:0 10px 30px rgba(0,0,0,.35);font-size:14px';
+d.innerHTML="<span>Neue Version verfügbar.</span><span style='display:flex;gap:8px'><button data-upd='x' style='border:0;background:none;color:inherit;font:inherit;opacity:.7;cursor:pointer'>Später</button><button data-upd='go' style='border:0;border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--fg);font:inherit;font-weight:600;cursor:pointer'>Jetzt neu laden</button></span>";
+d.addEventListener('click',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.upd;if(k==='x'){d.remove();setTimeout(()=>{shown=false},30*60000)}else if(k==='go'){try{save()}catch(x){}location.reload()}});document.body.appendChild(d)};
+const chk=async()=>{try{const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const v=String((await r.json()).v||'');if(!v)return;if(cur===null){cur=v;return}if(v!==cur)bar()}catch(e){}};
+window.addEventListener('load',()=>setTimeout(chk,2500));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk()});setInterval(chk,30*60000);
+})();
