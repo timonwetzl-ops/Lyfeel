@@ -58,7 +58,7 @@ views.trips=()=>tripId?tripView():back('Urlaub und Freizeit')
 /* Dokumente und Dateien (Speicher im Browser) */
 const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('lyfeel-docs',1);r.onupgradeneeded=()=>r.result.createObjectStore('f',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 const tx=async(mode,fn)=>{const db=await idb();return new Promise((res,rej)=>{const t=db.transaction('f',mode),q=fn(t.objectStore('f'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
-let docs=[],docsLoaded=false,docsErr='';
+let docs=[],docsLoaded=false,docsErr='';const meD=()=>{try{return localStorage.getItem('lyfeel.owner')||''}catch(e){return ''}};const dMine=()=>docs.filter(d=>meD()?d.o===meD():!d.o);const dOld=()=>meD()?docs.filter(d=>!d.o):[];
 const size=n=>n>1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round(n/1e3))+' KB';
 async function loadDocs(){
   try{docs=(await tx('readonly',s=>s.getAll()))||[];docs.sort((a,b)=>b.at-a.at)}catch(e){docsErr='Dateien lassen sich in diesem Browser nicht speichern.'}
@@ -67,7 +67,8 @@ async function loadDocs(){
 views.docs=()=>{
   if(!docsLoaded){docsLoaded=true;loadDocs()}
   return back('Dokumente und Dateien')+'<p class="sub">Die Dateien liegen nur auf diesem Gerät. Maximal 15 MB pro Datei.</p>'+(docsErr?`<p class="err">${docsErr}</p>`:'')
-  +(docs.length?docs.map(d=>rw(d.name,size(d.size),`<button class="tag" data-act="m-getD" data-id="${d.id}">Laden</button>${xb('m-delD',d.id,'Datei löschen')}`)).join(''):em('Noch keine Dateien.'))
+  +(dOld().length?`<button class="add" data-act="m-oldD">Alte Dateien von diesem Gerät prüfen (${dOld().length})</button>`:'')
+  +(dMine().length?dMine().map(d=>rw(d.name,size(d.size),`<button class="tag" data-act="m-getD" data-id="${d.id}">Laden</button>${xb('m-delD',d.id,'Datei löschen')}`)).join(''):em('Noch keine Dateien.'))
   +'<label class="add" style="color:var(--fg);font-size:16px;cursor:pointer">Datei hinzufügen<input type="file" id="m-file" multiple style="display:none"></label>';
 };
 document.addEventListener('change',async e=>{
@@ -75,7 +76,7 @@ document.addEventListener('change',async e=>{
   docsErr='';
   for(const f of e.target.files){
     if(f.size>15e6){docsErr=f.name+' ist größer als 15 MB.';continue}
-    try{await tx('readwrite',s=>s.put({id:uid(),name:f.name,type:f.type,size:f.size,at:Date.now(),blob:f}))}catch(x){docsErr='Speichern hat nicht geklappt.'}
+    try{await tx('readwrite',s=>s.put({id:uid(),name:f.name,type:f.type,size:f.size,at:Date.now(),blob:f,o:meD()}))}catch(x){docsErr='Speichern hat nicht geklappt.'}
   }
   loadDocs();
 });
@@ -140,7 +141,9 @@ document.addEventListener('click',e=>{
   else if(a==='m-ti'){const i=T().items.find(x=>x.id===id);i.done=!i.done;save();render()}
   else if(a==='m-di'){T().items=T().items.filter(x=>x.id!==id);save();render()}
   else if(a==='m-tns'){T().note=$('#m-tn').value;save();b.textContent='Gespeichert'}
-  else if(a==='m-getD'){const d=docs.find(x=>x.id===id),u=URL.createObjectURL(d.blob),l=document.createElement('a');l.href=u;l.download=d.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+  else if(a==='m-oldD'){const o=dOld();open('<h2>Alte Dateien prüfen</h2><p class="sub">Diese '+o.length+' Dateien wurden gespeichert, bevor Dateien einem Konto zugeordnet wurden. Übernimm nur die, die zu deinem Konto gehören. Nichts wird gelöscht.</p>'+o.map(d=>rw(d.name,size(d.size),'<button class="tag" data-act="m-adoptD" data-id="'+d.id+'">Übernehmen</button>')).join('')+'<div class="btns"><button class="pri" data-act="close">Schließen</button></div>')}
+  else if(a==='m-adoptD'){const d=docs.find(x=>x.id===id);if(d&&meD()&&!d.o){tx('readwrite',s=>s.put({...d,o:meD()})).then(loadDocs).then(()=>{if(dlg.open)dlg.close();if(dOld().length)document.querySelector('[data-act="m-oldD"]')&&document.querySelector('[data-act="m-oldD"]').click()})}}
+  else if(a==='m-getD'){const d=docs.find(x=>x.id===id);if(!d||(meD()?d.o&&d.o!==meD():d.o))return;const u=URL.createObjectURL(d.blob),l=document.createElement('a');l.href=u;l.download=d.name;l.click();setTimeout(()=>URL.revokeObjectURL(u),4000)}
   else if(a==='m-delD'){tx('readwrite',s=>s.delete(id)).then(loadDocs)}
   else if(a==='m-start'){ctx();const p=S.profs[+id];fz={n:p.n,m:p.m,end:Date.now()+p.m*60000};render()}
   else if(a==='m-stop'){fz=null;render()}
