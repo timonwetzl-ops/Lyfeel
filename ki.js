@@ -24,13 +24,13 @@ else if(o.typ==='erinnerung'){S.rem=S.rem||[];S.rem.push({id:uid(),t,d:d||iso(ne
 else S.tasks.push({id:uid(),t,d,p:2,done:false});save()}
 const a0=views.ai;
 views.ai=()=>{let old='';try{old=a0().replace(back('Assistent'),'')}catch(e){}
-return back('Assistent')+`<p class='sub'>Dein KI-Helfer für Termine, Aufgaben und Schule. Deine Eingaben gehen an Google Gemini – gib keine persönlichen Daten wie Adresse oder Telefonnummer ein.</p><p class='sub' style='font-size:12px'>Heute ${kiUsed()} KI-Nachrichten. Die ersten 10 am Tag laufen mit der besten KI, danach mit einer einfacheren, damit das Gratis-Kontingent für alle reicht.</p>`
+return back('Assistent')+`<p class='sub'>Dein KI-Helfer für Termine, Aufgaben und Schule. Deine Eingaben gehen an ${esc(LyKI.info().anbieter)} – gib keine persönlichen Daten wie Adresse oder Telefonnummer ein.</p><p class='sub' style='font-size:12px'>Heute ${kiUsed()} KI-Nachrichten. Die ersten 10 am Tag laufen mit der besten KI, danach mit einer einfacheren, damit das Gratis-Kontingent für alle reicht.</p>`
 +`<h2>Schnell eintragen</h2><div class='ki-quick'><input id='ki-q' placeholder='z. B. Mathe-Test nächsten Dienstag' autocomplete='off'><button class='add pri' data-act='ki-quick'>${busy==='q'?'Moment …':'Eintragen'}</button></div>`
 +(qa?`<div class='ki-prev'><small>${T[qa.typ]||'Aufgabe'}</small><b>${esc(qa.titel||'')}</b><span>${[qa.fach,qa.typ==='schule'?qa.art:'',qa.datum?nice(qa.datum):'ohne Datum',qa.uhrzeit].filter(Boolean).map(esc).join(' · ')}</span><div class='btns'><button data-act='ki-no'>Verwerfen</button><button class='pri' data-act='ki-ok'>Ja, eintragen</button></div></div>`:'')
 +(note?`<p class='ki-done'>${esc(note)}</p>`:'')
 +`<h2>Frag den Assistenten</h2><div class='ki-chat' id='ki-chat'>`+(chat.length?chat.map(m=>`<div class='ki-msg ${m.me?'me':''}'>${esc(m.t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}</div>`).join(''):`<p class='empty'>Zum Beispiel: Was steht diese Woche an? · Mach mir einen Lernplan für die Bio-Arbeit · Erklär mir Brüche</p>`)+(busy==='c'?`<div class='ki-msg'>Moment …</div>`:'')+`</div>`
 +`<div class='ki-quick'><input id='ki-c' placeholder='Deine Frage' autocomplete='off'><button class='add pri' data-act='ki-send'>Senden</button></div>`+(err?`<p class='err'>${esc(err)}</p>`:'')+(old?`<h2>Schnellcheck</h2>`+old:'')};
-document.addEventListener('click',async e=>{const b=e.target.closest(`[data-act^='ki-']`);if(!b||busy)return;const a=b.dataset.act;err='';note='';
+document.addEventListener('click',async e=>{const b=e.target.closest(`[data-act^='ki-']`);if(!b||busy)return;const a=b.dataset.act;if((a==='ki-quick'||a==='ki-send')&&!LyKI.erlaubt()){e.preventDefault();LyKI.frage().then(ok=>{if(ok)b.click()});return}err='';note='';
 if(a==='ki-quick'){const q=(($('#ki-q')||{}).value||'').trim();if(!q)return;busy='q';render();try{let o=JSON.parse(await ask(qprompt(q),true));if(Array.isArray(o))o=o[0];qa=o||null}catch(x){err=msg(x)}busy=false;render()}
 else if(a==='ki-ok'){if(qa){commit(qa);note='Eingetragen: '+(T[qa.typ]||'Aufgabe')+' „'+(qa.titel||'')+'“';qa=null}render()}
 else if(a==='ki-no'){qa=null;render()}
