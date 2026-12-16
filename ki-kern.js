@@ -16,7 +16,7 @@ K={I,ai:I.getAI(app,{backend:new I.GoogleAIBackend()})};return K}
 /* o = {system: Regeln, parts: Text oder Liste aus Text/Bild, config: generationConfig} → Antworttext */
 async function generate(o){const k=await load();let last;const n=used()+1;S.kiUse={d:iso(new Date()),n};save();
 const start=Math.min(Math.floor((n-1)/10),MODELS.length-1);
-for(const m of MODELS.slice(start)){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:o.system,generationConfig:o.config});const r=await g.generateContent(o.parts);return r.response.text()}
-catch(e){last=e;if(!/not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
+for(const m of MODELS.slice(start)){try{const g=k.I.getGenerativeModel(k.ai,{model:m,systemInstruction:o.system,generationConfig:o.config});const r=await g.generateContent(o.parts);const t=r.response.text();if(!String(t||'').trim()){const c=r.response.candidates&&r.response.candidates[0];throw new Error('Leere Antwort ('+(c&&c.finishReason||'unbekannt')+')')}return t}
+catch(e){last=e;if(!/leere antwort|not found|404|no longer|not supported|unsupported|overload|503|unavailable|429|quota|exhausted|rate/i.test(String(e&&e.message)))break}}throw last}
 window.LyKI={generate,used,provider:'gemini'};
 })();
