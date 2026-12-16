@@ -1,8 +1,11 @@
 const G='https://www.gstatic.com/firebasejs/10.14.1/';
 const C={ready:false,off:false,user:null,ids:[],fams:[],cur:null,mem:[],req:[],shop:[],err:'',mail:''};
 const refresh=()=>{if(['fam','cal','plan','today'].includes(view)&&!(dlg&&dlg.open))render()};
-const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.'};
+const ERR={'auth/invalid-credential':'E-Mail oder Passwort stimmt nicht.','auth/email-already-in-use':'Diese E-Mail ist schon registriert.','auth/weak-password':'Das Passwort ist zu schwach. Nimm mindestens 8 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/missing-password':'Bitte gib ein Passwort ein.','auth/network-request-failed':'Keine Internetverbindung.','permission-denied':'Dafür fehlt die Berechtigung.','auth/popup-closed-by-user':'Die Anmeldung wurde abgebrochen.','auth/cancelled-popup-request':'Die Anmeldung wurde abgebrochen.','auth/unauthorized-domain':'Diese Webadresse ist in Firebase noch nicht freigegeben (Authentication › Einstellungen › Autorisierte Domains).','auth/operation-not-allowed':'Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.','auth/account-exists-with-different-credential':'Mit dieser E-Mail gibt es schon ein Konto mit einer anderen Anmeldeart. Melde dich so an wie beim ersten Mal.','auth/too-many-requests':'Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal.','auth/user-disabled':'Dieses Konto ist gesperrt.','auth/requires-recent-login':'Bitte melde dich zur Sicherheit erneut an und versuche es noch einmal.','auth/user-not-found':'E-Mail oder Passwort stimmt nicht.','auth/wrong-password':'E-Mail oder Passwort stimmt nicht.'};
 const bad=m=>{throw new Error('!'+m)};
+const pwCheck=(pw,mail,name)=>{if(!pw)bad('Bitte gib ein Passwort ein.');if(pw.length<8)bad('Das Passwort braucht mindestens 8 Zeichen.');if(pw.length>128)bad('Das Passwort darf höchstens 128 Zeichen lang sein.');
+  const l=pw.toLowerCase();if(l===String(mail||'').toLowerCase()||(name&&l===String(name).toLowerCase()))bad('Das Passwort darf nicht gleich deiner E-Mail oder deinem Namen sein.');if(/^(.)\1+$/.test(pw))bad('Bitte nimm ein Passwort mit verschiedenen Zeichen.')};
+const verifyMail=u=>{try{U.sendEmailVerification(u).then(()=>ban0('Wir haben dir eine E-Mail zur Bestätigung geschickt. Schau in dein Postfach, auch im Spam-Ordner.')).catch(()=>{})}catch(e){}};
 document.addEventListener('click',e=>{if(e.target.closest('[data-act="c-retry"]'))location.reload()});
 const fail=e=>{console.warn(e);
   C.err=ERR[e&&e.code]||(e&&e.code?'Das hat nicht geklappt ('+e.code+').':'')||(e&&e.message&&e.message[0]==='!'?e.message.slice(1):'Das hat nicht geklappt. Versuche es noch einmal.');
@@ -67,7 +70,7 @@ const gateHtml=()=>{const er=C.err?`<p class="err">${esc(C.err)}</p>`:'',reg=gMo
   <p class="gate-or">oder mit E-Mail</p>
   ${reg?'<label>Dein Name<input id="g-name" autocomplete="given-name"></label>':''}
   <label>E-Mail<input id="g-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label>
-  <label>Passwort${reg?' (mindestens 6 Zeichen)':''}<input id="g-pw" type="password" autocomplete="${reg?'new-password':'current-password'}"></label>
+  <label>Passwort${reg?' (mindestens 8 Zeichen)':''}<input id="g-pw" type="password" autocomplete="${reg?'new-password':'current-password'}"></label>
   <button class="gate-main" data-act="${reg?'c-greg':'c-glogin'}">${reg?'Registrieren':'Anmelden'}</button>
   ${reg?'':'<button class="gate-link" data-act="c-gforgot">Passwort vergessen?</button><br>'}
   <button class="gate-link" data-act="c-gmode">${reg?'Ich habe schon ein Konto':'Noch kein Konto? Jetzt registrieren'}</button></div>`};
@@ -140,7 +143,7 @@ window.cloudView=()=>{
   const H='<h1>Familie</h1>',er=C.err?`<p class="err">${esc(C.err)}</p>`:'';
   if(!C.ready)return H+'<p class="empty">Lädt …</p>';
   if(C.off)return H+'<p class="empty">Die Cloud ist noch nicht verbunden. Trage deine Firebase-Daten in die Datei firebase-config.js ein.</p>';
-  if(!C.user)return H+'<p class="sub">Melde dich an, um mit deiner Familie zu teilen.</p>'+er+`<label>Name (nur beim Registrieren)<input id="c-name" autocomplete="name"></label><label>E-Mail<input id="c-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label><label>Passwort (mindestens 6 Zeichen)<input id="c-pw" type="password" autocomplete="current-password"></label><button class="add pri" data-act="c-login">Anmelden</button> <button class="add" data-act="c-reg">Registrieren</button><p class="sub" style="margin-top:18px">oder</p><button class="add" data-act="c-google">Mit Google anmelden</button> <button class="add" data-act="c-apple">Mit Apple anmelden</button>`;
+  if(!C.user)return H+'<p class="sub">Melde dich an, um mit deiner Familie zu teilen.</p>'+er+`<label>Name (nur beim Registrieren)<input id="c-name" autocomplete="name"></label><label>E-Mail<input id="c-mail" type="email" autocomplete="email" value="${esc(C.mail)}"></label><label>Passwort (neues Konto: mindestens 8 Zeichen)<input id="c-pw" type="password" autocomplete="current-password"></label><button class="add pri" data-act="c-login">Anmelden</button> <button class="add" data-act="c-reg">Registrieren</button><p class="sub" style="margin-top:18px">oder</p><button class="add" data-act="c-google">Mit Google anmelden</button> <button class="add" data-act="c-apple">Mit Apple anmelden</button>`;
   const f=C.fams.find(x=>x.id===C.cur),adm=C.mem.some(m=>m.id===me()&&m.admin);
   let h=H+`<p class="sub">${esc(myName())}</p>`+er;
   h+=`<div class="chips">${C.fams.map(x=>`<button class="${x.id===C.cur?'on':''}" data-act="c-sel" data-id="${x.id}">${esc(x.name)}</button>`).join('')}<button data-act="c-newfam">+ Neue Familie</button><button data-act="c-join">Mit Code beitreten</button></div>`;
@@ -166,19 +169,20 @@ document.addEventListener('click',async ev=>{
   C.err='';
   try{
     if(a==='c-login'){C.mail=v('#c-mail');await U.signInWithEmailAndPassword(au,C.mail,$('#c-pw').value)}
-    else if(a==='c-reg'){C.mail=v('#c-mail');const n=v('#c-name');if(!n)bad('Bitte gib deinen Namen ein.');
-      const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#c-pw').value);await U.updateProfile(r.user,{displayName:n});
+    else if(a==='c-reg'){C.mail=v('#c-mail');const n=v('#c-name');if(!n)bad('Bitte gib deinen Namen ein.');pwCheck($('#c-pw').value,C.mail,n);
+      const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#c-pw').value);await U.updateProfile(r.user,{displayName:n});verifyMail(r.user);
       await setDoc(D('users',r.user.uid),{name:n,fids:[]},{merge:true});refresh()}
     else if(a==='c-google')await social('google');
     else if(a==='c-apple')await social('apple');
     else if(a==='c-out'){if(!(await pushNow())){const t='Abmelden gerade nicht möglich: Deine letzten Änderungen konnten noch nicht gespeichert werden. Prüfe deine Internetverbindung und versuche es gleich noch einmal, sonst gehen sie verloren.';if(window.lyfeelGateRefresh&&$('#gate')&&!C.user)gateMsg(t,true,true);else ban0(t);return}await U.signOut(au)}
     else if(a==='c-gmode'){gMode=gMode==='reg'?'login':'reg';C.mail=v('#g-mail');showGate()}
     else if(a==='c-glogin'){C.mail=v('#g-mail');await U.signInWithEmailAndPassword(au,C.mail,$('#g-pw').value)}
-    else if(a==='c-greg'){C.mail=v('#g-mail');const n=v('#g-name');if(!n)bad('Bitte gib deinen Namen ein.');window.lyfeelPendingName=n;
-      const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#g-pw').value);await U.updateProfile(r.user,{displayName:n});
+    else if(a==='c-greg'){C.mail=v('#g-mail');const n=v('#g-name');if(!n)bad('Bitte gib deinen Namen ein.');pwCheck($('#g-pw').value,C.mail,n);window.lyfeelPendingName=n;
+      const r=await U.createUserWithEmailAndPassword(au,C.mail,$('#g-pw').value);await U.updateProfile(r.user,{displayName:n});verifyMail(r.user);
       await setDoc(D('users',r.user.uid),{name:n,fids:[]},{merge:true})}
     else if(a==='c-gforgot'){C.mail=v('#g-mail');if(!C.mail)bad('Gib oben deine E-Mail ein, dann schicken wir dir einen Link.');
-      await U.sendPasswordResetEmail(au,C.mail);C.err='Wir haben dir einen Link zum Zurücksetzen geschickt. Schau in dein Postfach.';showGate()}
+      try{await U.sendPasswordResetEmail(au,C.mail)}catch(e){if(!(e&&e.code==='auth/user-not-found'))throw e}
+      C.err='Falls es zu dieser E-Mail ein Konto gibt, haben wir einen Link zum Zurücksetzen geschickt. Schau in dein Postfach, auch im Spam-Ordner.';showGate()}
     else if(a==='c-sel'){C.cur=id;watch();refresh()}
     else if(a==='c-newfam')open('<h2>Neue Familie</h2><label>Name der Familie<input id="c-fn" autocomplete="off"></label>'+btns('c-savefam'));
     else if(a==='c-savefam'){await newFam(v('#c-fn'));dlg.close()}
