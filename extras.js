@@ -55,6 +55,10 @@ const unesc=s=>String(s||'').replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').tr
 function icsParse(txt){const out=[];const lines=unfold(txt).split(/\r?\n/);let cur=null;
 for(const L of lines){if(L==='BEGIN:VEVENT')cur={};else if(L==='END:VEVENT'){if(cur&&cur.s)out.push(cur);cur=null}else if(cur){const i=L.indexOf(':');if(i<0)continue;const k=L.slice(0,i).split(';')[0].toUpperCase(),v=L.slice(i+1);
 if(k==='DTSTART')cur.s=icsD(v);else if(k==='DTEND')cur.e=icsD(v);else if(k==='SUMMARY')cur.t=unesc(v);else if(k==='UID')cur.u=v;else if(k==='RRULE')cur.r=v}}return out}
+window.lyIcsImport=txt=>{const l=icsParse(String(txt));let n=0,sk=0;const have=new Set((S.events||[]).map(e=>e.ics).filter(Boolean));const lo=iso(addD(new Date(),-60));
+l.forEach(x=>{if(!x.s||x.s.d<lo){sk++;return}const key=(x.u||'')+'|'+x.s.d;if(have.has(key)){sk++;return}have.add(key);let dur=0;if(x.s.time&&x.e&&x.e.at)dur=Math.max(15,Math.round((x.e.at-x.s.at)/6e4));S.events.push({id:uid(),t:x.t||'Termin',d:x.s.d,time:x.s.time,dur:x.s.time?(dur||60):0,c:'#0ea5e9',cal:'',ics:key});n++});
+save();return{n,sk}};
+
 let icsMsg='';
 views.icsx=()=>back('Kalender verbinden')+`<p class='sub'>Hol Termine aus Google Kalender, Apple Kalender oder Outlook zu LYFEEL – oder nimm deine LYFEEL-Termine mit.</p>`
 +`<h2>Termine importieren</h2><div class='ix-steps'><p><b>Google Kalender:</b> Am Computer auf calendar.google.com › Zahnrad › Einstellungen › Importieren und exportieren › Exportieren. Die ZIP-Datei entpacken.</p><p><b>Apple Kalender:</b> Am Mac in Kalender › Ablage › Exportieren. Am iPhone einen Termin teilen oder über iCloud exportieren.</p><p><b>Outlook:</b> Kalender › Freigeben › als .ics speichern.</p></div><button class='add pri' data-act='ix-pick'>📥 .ics-Datei auswählen</button><input type='file' id='ix-file' accept='.ics,text/calendar' hidden>`+(icsMsg?`<p class='ki-done'>${esc(icsMsg)}</p>`:'')
@@ -71,9 +75,7 @@ if(time){const s=new Date(d+'T'+time),e=new Date(s.getTime()+(dur||60)*6e4);L.pu
 (S.rem||[]).filter(x=>x.d).forEach(x=>ev('r'+x.id,'Erinnerung: '+x.t,x.d,x.time,15));
 L.push('END:VCALENDAR');return L.join('\r\n')}
 document.addEventListener('click',e=>{const b=e.target.closest(`[data-act^='ix-']`);if(!b)return;const a=b.dataset.act;
-if(a==='ix-pick'){const f=$('#ix-file');f.onchange=()=>{const file=f.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{const l=icsParse(String(r.result));let n=0,sk=0;const have=new Set((S.events||[]).map(e=>e.ics).filter(Boolean));const lo=iso(addD(new Date(),-60));
-l.forEach(x=>{if(!x.s||x.s.d<lo){sk++;return}const key=(x.u||'')+'|'+x.s.d;if(have.has(key)){sk++;return}have.add(key);let dur=0;if(x.s.time&&x.e&&x.e.at)dur=Math.max(15,Math.round((x.e.at-x.s.at)/6e4));S.events.push({id:uid(),t:x.t||'Termin',d:x.s.d,time:x.s.time,dur:x.s.time?(dur||60):0,c:'#0ea5e9',cal:'',ics:key});n++});
-save();icsMsg=n+' Termine importiert'+(sk?', '+sk+' übersprungen (alt oder schon vorhanden)':'')+'.';render()};r.readAsText(file)};f.click()}
+if(a==='ix-pick'){const f=$('#ix-file');f.onchange=()=>{const file=f.files[0];if(!file)return;const r=new FileReader();r.onload=()=>{const q=window.lyIcsImport(r.result);icsMsg=q.n+' Termine importiert'+(q.sk?', '+q.sk+' übersprungen (alt oder schon vorhanden)':'')+'.';render()};r.readAsText(file)};f.click()}
 else if(a==='ix-exp'){const bl=new Blob([icsBuild()],{type:'text/calendar'}),u=URL.createObjectURL(bl),x=document.createElement('a');x.href=u;x.download='lyfeel-termine.ics';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 else if(a==='ix-del'){S.events=S.events.filter(e=>!e.ics);save();icsMsg='Importierte Termine entfernt.';render()}});
 document.addEventListener('click',e=>{const b=e.target.closest(`[data-act='gx-ask']`);if(b&&window.lyFeelix)lyFeelix.open('Wie stehe ich in meinen Fächern und wo sollte ich mich verbessern?')});
