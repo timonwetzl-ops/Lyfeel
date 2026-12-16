@@ -127,6 +127,8 @@ document.addEventListener('click',e=>{
   else if(a==='sb-keep'){fragt=false;freigabe=true;close();if(window.lyfeelPush)window.lyfeelPush()}
   else if(a==='sb-back'){fragt=false;all().then(l=>{const x=l.find(z=>z.why==='Vor starker Verkleinerung')||l[0];if(x)apply(parse(x.json)||{},'Vor Wiederherstellung')})}
   else if(a==='sb-list'){listDlg()}
+  else if(a==='sb-chk'){pruefDlg()}
+  else if(a==='sb-fix'){repariere()}
   else if(a==='sb-rest'){const id=+b.dataset.id;all().then(l=>{const x=l.find(z=>z.id===id);if(!x)return;
     const o=parse(x.json);if(!o)return;
     show('<h2>Diese Sicherung wiederherstellen?</h2><p class="sub">Stand vom '+esc2(nice(x.t))+' ('+x.n+' Einträge). Dein jetziger Stand wird vorher gesichert.</p><div class="btns"><button data-act="sb-list">Zurück</button><button class="pri" data-act="sb-rest2" data-id="'+id+'">Wiederherstellen</button></div>')})}
@@ -138,6 +140,34 @@ const listDlg=()=>all().then(l=>{
   show('<h2>Sicherungen auf diesem Gerät</h2><p class="sub">Die letzten drei Stände. LYFEEL legt sie selbst an, einmal am Tag und vor riskanten Änderungen.</p>'+rows+'<div class="btns"><button class="pri" data-act="close">Schließen</button></div>');
 }).catch(()=>show('<h2>Nicht verfügbar</h2><p class="sub">Dein Browser erlaubt hier keine lokalen Sicherungen. Nutze „Backup herunterladen“.</p><div class="btns"><button class="pri" data-act="close">OK</button></div>'));
 
+/* Datenprüfung: findet kaputte oder doppelte Einträge. Repariert nur nach Sicherung und Zustimmung. */
+const isObj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+const scan=d=>{const r={bad:0,noid:0,dupSame:0,dupDiff:0,date:0,total:0};
+  Object.keys(LAB).forEach(k=>{if(!Array.isArray(d[k]))return;const seen=new Map();
+    d[k].forEach(x=>{r.total++;if(!isObj(x)){r.bad++;return}
+      if(k==='events'&&x.d!==undefined&&!/^\d{4}-\d{2}-\d{2}$/.test(String(x.d)))r.date++;
+      if(x.id===undefined||x.id===null||x.id===''){r.noid++;return}
+      const key=String(x.id);if(seen.has(key)){(seen.get(key)===JSON.stringify(x)?r.dupSame++:r.dupDiff++)}else seen.set(key,JSON.stringify(x))});});
+  return r};
+const pruefDlg=()=>{const r=scan(S),n=r.bad+r.noid+r.dupSame+r.dupDiff;
+  const li=[];if(r.bad)li.push(r.bad+' leere oder beschädigte Einträge');if(r.noid)li.push(r.noid+' Einträge ohne Kennung');if(r.dupSame)li.push(r.dupSame+' doppelte Einträge');if(r.dupDiff)li.push(r.dupDiff+' Einträge mit gleicher Kennung');
+  const dt=r.date?'<p class="sub">Außerdem haben '+r.date+' Termine ein ungewöhnliches Datum. Die lasse ich unverändert, schau sie dir selbst an.</p>':'';
+  if(!n)show('<h2>Daten geprüft</h2><p class="sub">Alles in Ordnung. '+r.total+' Einträge geprüft.</p>'+dt+'<div class="btns"><button class="pri" data-act="close">OK</button></div>');
+  else show('<h2>Das habe ich gefunden</h2><p class="sub">'+li.map(esc2).join('<br>')+'</p>'+dt+'<p class="sub">Vor der Reparatur wird eine Sicherung angelegt. Gute Einträge bleiben unverändert.</p><div class="btns"><button data-act="close">Nicht jetzt</button><button class="pri" data-act="sb-fix">Reparieren</button></div>')};
+const repariere=async()=>{
+  try{await snap(JSON.stringify(S),'Vor Datenreparatur',true)}catch(e){}
+  let nid=0;const mk=()=>'r'+Date.now().toString(36)+(nid++).toString(36);
+  Object.keys(LAB).forEach(k=>{if(!Array.isArray(S[k]))return;const seen=new Map(),out=[];
+    S[k].forEach(x=>{if(!isObj(x))return;
+      if(x.id===undefined||x.id===null||x.id===''){x.id=mk();out.push(x);return}
+      const key=String(x.id),js=JSON.stringify(x);
+      if(seen.has(key)){if(seen.get(key)===js)return;x.id=mk()}else seen.set(key,js);
+      out.push(x)});
+    S[k]=out});
+  try{save()}catch(e){}
+  show('<h2>Repariert</h2><p class="sub">Die Daten sind bereinigt. Die Sicherung davor findest du unter „Sicherungen auf diesem Gerät“.</p><div class="btns"><button class="pri" data-act="close">OK</button></div>');
+  try{render()}catch(e){}};
+
 /* Zeile „Sicherungen auf diesem Gerät“ in den Abschnitt Backup und Daten einfügen */
 const inject=()=>{
   const heads=[...document.querySelectorAll('main summary, main h2')].filter(x=>x.textContent.trim()==='Backup und Daten');
@@ -146,12 +176,12 @@ const inject=()=>{
     if(!box||box.querySelector('[data-sb]'))return;
     const btn=box.querySelector('[data-act="x-exp"]');if(!btn)return;
     const w=document.createElement('div');w.dataset.sb='1';
-    w.innerHTML='<button class="add" data-act="sb-list">Sicherungen auf diesem Gerät</button><p class="sub" style="margin-top:6px">Backup-Dateien enthalten deine persönlichen Daten. Bewahre sie sicher auf.</p>';
+    w.innerHTML='<button class="add" data-act="sb-list">Sicherungen auf diesem Gerät</button> <button class="add" data-act="sb-chk">Daten prüfen</button><p class="sub" style="margin-top:6px">Backup-Dateien enthalten deine persönlichen Daten. Bewahre sie sicher auf.</p>';
     btn.insertAdjacentElement('afterend',w);
   });
 };
 let t=null;new MutationObserver(()=>{clearTimeout(t);t=setTimeout(inject,60)}).observe(document.body,{childList:true,subtree:true});
 setTimeout(inject,500);
 
-window.lySicherung={snap,list:all,erlaubt:guard.erlaubt,count,merge:mergeData,valid,vorUeberschreiben:j=>snap(j,'Vor Cloud-Stand',false)};
+window.lySicherung={pruefen:()=>scan(S),snap,list:all,erlaubt:guard.erlaubt,count,merge:mergeData,valid,vorUeberschreiben:j=>snap(j,'Vor Cloud-Stand',false)};
 })();
