@@ -43,7 +43,7 @@ function body(){
   if(s==='fam')return `<h2>Deine Familie</h2><p class="sub">Mit einer Familie teilt ihr zum Beispiel die Einkaufsliste. Eine Person legt sie an, die anderen treten mit dem Code bei.</p>
     <div class="chips ob-chips">${chip(D0.fam==='new','ob-fam','new','Neue Familie anlegen')}${chip(D0.fam==='join','ob-fam','join','Mit Code beitreten')}${chip(D0.fam==='later','ob-fam','later','Später')}</div>
     ${D0.fam==='new'?`<label>Wie heißt eure Familie?<input id="ob-fname" value="${esc(D0.famName)}" placeholder="z. B. Familie Müller"></label>`:''}
-    ${D0.fam==='join'?`<label>Familiencode (4 Ziffern)<input id="ob-fcode" value="${esc(D0.famCode)}" inputmode="numeric" maxlength="4" autocomplete="off"></label>`:''}
+    ${D0.fam==='join'?`<label>Familiencode<input id="ob-fcode" value="${esc(D0.famCode)}" maxlength="8" autocapitalize="characters" autocomplete="off"></label>`:''}
     ${D0.famDone?`<p class="sub">${esc(D0.famDone)}</p>`:''}`;
   if(s==='money')return `<h2>Dein Geld im Monat</h2><p class="sub">Wie viel willst du pro Monat höchstens ausgeben? Lass leer, was du nicht brauchst. LYFEEL zeigt dir dann, wie viel noch übrig ist.</p>
     ${CATS.map(c=>`<label>${c} (€)<input id="ob-b-${c}" inputmode="decimal" value="${esc(D0.bud[c]||'')}" placeholder="z. B. 20"></label>`).join('')}`;
