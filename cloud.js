@@ -82,10 +82,12 @@ window.lyfeelGateRefresh=()=>{if($('#gate')&&!C.user)showGate()};
 /* ---------- Alle Daten im Konto speichern ---------- */
 const OWN='lyfeel.owner',DATA=uid=>D('users',uid,'data','main');
 let pushT=null,lastPushed='',syncUid=null,keepLocal=false,unsubData=()=>{};
+const syncSet=st=>{window.lySync={s:st,at:st==='ok'?Date.now():(window.lySync||{}).at};try{if(view==='set'&&!(dlg&&dlg.open))render()}catch(e){}};
+window.addEventListener('online',()=>{if(syncUid){syncSet((window.lySync||{}).s||'ok');pushNow()}});window.addEventListener('offline',()=>syncSet((window.lySync||{}).s||'ok'));
 const pushNow=async()=>{clearTimeout(pushT);pushT=null;if(!syncUid)return true;const j=JSON.stringify(S);if(j===lastPushed)return true;
   if(lastPushed&&window.lySicherung&&!window.lySicherung.erlaubt(lastPushed,j))return false;
   if(j.length>900000){ban0('Deine Daten sind zu groß für die Cloud. Lösche alte Einträge oder Dateien.');return false}
-  lastPushed=j;try{await Promise.race([setDoc(DATA(syncUid),{json:j,at:serverTimestamp()}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);return true}catch(e){lastPushed='';console.warn('Sync',e);return false}};
+  lastPushed=j;try{await Promise.race([setDoc(DATA(syncUid),{json:j,at:serverTimestamp()}),new Promise((_,rj)=>setTimeout(()=>rj(new Error('timeout')),10000))]);syncSet('ok');return true}catch(e){lastPushed='';syncSet('err');console.warn('Sync',e);return false}};
 window.lyfeelPush=()=>{if(!syncUid)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1200)};
 window.lyfeelFlush=()=>pushNow();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushNow()});
@@ -108,7 +110,7 @@ async function startSync(u){
     if(remote!==local){if(local&&window.lySicherung)await Promise.race([window.lySicherung.vorUeberschreiben(local),new Promise(r=>setTimeout(r,2000))]);if(local&&!owner)localStorage.setItem(KEY+'.vor-anmeldung',local);localStorage.setItem(KEY,remote);localStorage.setItem(OWN,u.uid);location.reload();return}
     localStorage.setItem(OWN,u.uid);
   }
-  syncUid=u.uid;lastPushed=JSON.stringify(S);
+  syncUid=u.uid;lastPushed=JSON.stringify(S);syncSet('ok');
   unsubData=onSnapshot(DATA(u.uid),s=>{if(!s.exists()||s.metadata.hasPendingWrites)return;const j=s.data().json;
     if(j===lastPushed||j===JSON.stringify(S))return;lastPushed=j;applyRemote(j);if(!dlg.open)render()},()=>{});
   hideGate();
