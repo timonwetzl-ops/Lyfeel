@@ -154,7 +154,7 @@ window.cloudView=()=>{
   else if(f.pending)h+='<p class="empty">Deine Anfrage wartet darauf, dass ein Admin sie bestätigt.</p>';
   else{
     if(adm){
-      h+=`<h2>Familiencode</h2><p><b style="font-size:28px;letter-spacing:.2em">${f.code}</b></p><p class="sub">Gib den Code weiter. Jeden Beitritt musst du bestätigen.</p>`;
+      h+=`<h2>Familiencode</h2><p><b style="font-size:28px;letter-spacing:.2em">${f.code}</b></p><p class="sub">Gib den Code weiter. Jeden Beitritt musst du bestätigen.</p>${f.code&&f.code.length<8?'<p class="sub"><b>Dein Code ist kurz und alt.</b> Erzeuge einen neuen, sicheren Code mit 8 Zeichen.</p>':''}<button class="tag" data-act="c-newcode">Neuen Familiencode erstellen</button>`;
       if(C.req.length)h+='<h2>Anfragen</h2>'+C.req.map(r=>`<div class="row"><div><b>${esc(r.name)}</b><small>möchte beitreten</small></div><button class="tag hi" data-act="c-ok" data-id="${r.id}">Annehmen</button><button class="x" aria-label="Ablehnen" data-act="c-no" data-id="${r.id}">×</button></div>`).join('');
     }
     h+='<h2>Mitglieder</h2>'+C.mem.map(m=>`<div class="row"><div><b>${esc(m.name)}</b>${m.admin?'<small>Admin</small>':''}</div>${adm&&m.id!==me()?`<button class="tag" data-act="c-adm" data-id="${m.id}">${m.admin?'Admin entziehen':'Zum Admin machen'}</button><button class="x" aria-label="Entfernen" data-act="c-rm" data-id="${m.id}">×</button>`:''}</div>`).join('');
@@ -239,6 +239,12 @@ document.addEventListener('click',async ev=>{
     else if(a==='c-leave'){const ad=C.mem.filter(x=>x.admin);
       if(C.mem.length>1&&ad.length===1&&ad[0].id===me())bad('Ernenne zuerst jemand anderen zum Admin.');
       open(`<h2>Familie verlassen?</h2><p class="sub">${C.mem.length>1?'Du verlierst den Zugriff auf die gemeinsamen Inhalte.':'Du bist das letzte Mitglied. Die Familie wird dabei gelöscht.'}</p><div class="btns"><button data-act="close">Abbrechen</button><button class="pri" data-act="c-leave2">Ja, verlassen</button></div>`)}
+    else if(a==='c-newcode'){const f=C.fams.find(x=>x.id===fid);if(!f||!C.mem.some(x=>x.id===me()&&x.admin))bad('Nur Admins können einen neuen Code erstellen.');
+      open(`<h2>Neuen Familiencode erstellen?</h2><p class="sub">Der bisherige Code funktioniert danach nicht mehr. Alle Mitglieder und bestehende Beitrittsanfragen bleiben unverändert. Wer beitreten will, braucht den neuen Code.</p><div class="btns"><button data-act="close">Abbrechen</button><button class="pri" data-act="c-newcode2">Ja, neuen Code erstellen</button></div>`)}
+    else if(a==='c-newcode2'){const f=C.fams.find(x=>x.id===fid);if(!f||!C.mem.some(x=>x.id===me()&&x.admin))bad('Nur Admins können einen neuen Code erstellen.');
+      let code;for(let i=0;i<30&&!code;i++){const c=newCode();if(!(await getDoc(D('codes',c))).exists())code=c}
+      if(!code)bad('Gerade ist kein Code frei.');
+      const w=writeBatch(db);if(f.code)w.delete(D('codes',f.code));w.set(D('codes',code),{fid});w.set(D('families',fid),{code},{merge:true});await w.commit();f.code=code;dlg.close()}
     else if(a==='c-leave2'){const f=C.fams.find(x=>x.id===fid),w=writeBatch(db);
       if(C.mem.length<=1){C.shop.forEach(s=>w.delete(D('families',fid,'shopping',s.id)));C.req.forEach(r=>w.delete(D('families',fid,'requests',r.id)));w.delete(D('codes',f.code))}
       w.delete(D('families',fid,'members',me()));if(C.mem.length<=1)w.delete(D('families',fid));
