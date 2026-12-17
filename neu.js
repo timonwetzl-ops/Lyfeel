@@ -3,6 +3,11 @@
    Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
 (()=>{
 window.LY_NEU=[
+{v:'2026-12-16-16',d:'17.12.2026',p:[
+ 'Die Seite „Mehr“ ist aufgeräumter: drei Kacheln nebeneinander, auch am Handy.',
+ 'Album und Dokumente findest du jetzt zusammen unter „Dateien“ (oben umschalten zwischen Fotos und Dokumenten).',
+ 'Neu: „Wege“ (wichtige Ziele und Strecken, verknüpft mit Terminen und Reisen). „Urlaub und Freizeit“ hat jetzt Ziel, Programm pro Tag, Packlisten-Vorlagen und einen Countdown. In „Finanzen“ gibt es Sparziele und eine Auswertung.',
+ '„Als App installieren“ steht jetzt in den Einstellungen mit Anleitung für iPhone, iPad, Android und Computer. Außerdem ist „Erweitert“ in den Einstellungen besser sortiert, und Familien-Admins können einen neuen, sicheren Familiencode erstellen.']},
 {v:'2026-12-16-15',d:'17.12.2026',p:[
  'Den Kalender-Import gibt es jetzt auch später: Einstellungen › Erweitert › Backup und Daten › „Kalender einrichten“. Du kannst jederzeit Termine aus Apple, Google, Outlook oder einer anderen Kalender-App (als .ics-Datei) nachladen; vorhandene Termine bleiben unverändert.']},
 {v:'2026-12-16-14',d:'16.12.2026',p:[
