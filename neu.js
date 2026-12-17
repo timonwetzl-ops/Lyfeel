@@ -3,6 +3,10 @@
    Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
 (()=>{
 window.LY_NEU=[
+{v:'2026-12-16-17',d:'17.12.2026',p:[
+ 'Bessere Lesbarkeit: Wenn am Gerät „Transparenz reduzieren“ oder „Kontrast erhöhen“ eingeschaltet ist, zeigt LYFEEL feste, gut lesbare Flächen statt Glas.',
+ 'Die untere Leiste ist auch im verkleinerten Zustand besser bedienbar (größere Tippflächen, Vorlese-Hilfen lesen die Namen vor), und Inhalte blenden unter der Leiste weich aus.',
+ 'Auf Android und am Computer gibt es Kurzbefehle am App-Symbol: Kalender, Aufgaben und Tagesplan direkt öffnen.']},
 {v:'2026-12-16-16',d:'17.12.2026',p:[
  'Die Seite „Mehr“ ist aufgeräumter: drei Kacheln nebeneinander, auch am Handy.',
  'Album und Dokumente findest du jetzt zusammen unter „Dateien“ (oben umschalten zwischen Fotos und Dokumenten).',
