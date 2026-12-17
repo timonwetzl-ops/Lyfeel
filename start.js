@@ -176,4 +176,17 @@ const st=document.createElement('style');st.textContent=`
 .tt-open{display:block;width:100%;padding:0}.tt-img{display:block;width:100%;max-height:340px;object-fit:contain;border-radius:12px;border:1px solid var(--line);margin:10px 0;background:var(--soft)}
 .ob .btns{display:flex;justify-content:space-between;margin-top:24px}
 `;document.head.appendChild(st);
+/* Kalender einrichten – jederzeit aus den Einstellungen (nutzt dieselben Texte und denselben .ics-Import wie die Ersteinrichtung) */
+const CD={app:'',msg:''};
+const calDlg=()=>{open(`<h2>Kalender einrichten</h2><p class="sub">Welchen Kalender hattest du bisher? Du kannst deine Termine mitnehmen. Vorhandene Termine in LYFEEL bleiben unverändert.</p>
+  <div class="chips ob-chips">${CALS.map(([k,n])=>chip(CD.app===k,'cd-pick',k,n)).join('')}</div>
+  ${CD.app&&CD.app!=='none'?`<p class="sub">${CALHOW[CD.app]}</p><p class="sub">LYFEEL bekommt dabei keinen Zugriff auf dein Konto. Du wählst nur die Datei aus, sie bleibt auf deinem Gerät.</p><label class="add" style="cursor:pointer">📥 .ics-Datei auswählen<input type="file" id="cd-ics" accept=".ics,text/calendar" style="display:none"></label>`:''}
+  ${CD.app==='none'?'<p class="sub">Kein Problem. Du kannst jederzeit später eine Datei importieren (Mehr › Kalender verbinden).</p>':''}
+  ${CD.msg?`<p class="ki-done">${esc(CD.msg)}</p>`:''}
+  <div class="btns"><button class="pri" data-act="close">Fertig</button></div>`)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act="cal-setup"],[data-act="cd-pick"]');if(!b)return;
+  if(b.dataset.act==='cal-setup'){CD.app='';CD.msg='';calDlg()}else{CD.app=CD.app===b.dataset.k?'':b.dataset.k;CD.msg='';calDlg()}});
+document.addEventListener('change',e=>{if(e.target.id!=='cd-ics'||!e.target.files[0])return;const r=new FileReader();
+  r.onload=()=>{try{const q=window.lyIcsImport(r.result);CD.msg=q.n+' Termine importiert'+(q.sk?', '+q.sk+' übersprungen (alt oder schon vorhanden)':'')+'.';render()}catch(x){CD.msg='Die Datei konnte nicht gelesen werden.'}calDlg()};
+  r.onerror=()=>{CD.msg='Die Datei konnte nicht gelesen werden.';calDlg()};r.readAsText(e.target.files[0])});
 })();
