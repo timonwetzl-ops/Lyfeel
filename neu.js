@@ -3,6 +3,8 @@
    Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
 (()=>{
 window.LY_NEU=[
+{v:'2026-12-16-15',d:'17.12.2026',p:[
+ 'Den Kalender-Import gibt es jetzt auch später: Einstellungen › Erweitert › Backup und Daten › „Kalender einrichten“. Du kannst jederzeit Termine aus Apple, Google, Outlook oder einer anderen Kalender-App (als .ics-Datei) nachladen; vorhandene Termine bleiben unverändert.']},
 {v:'2026-12-16-14',d:'16.12.2026',p:[
  'Beim Einrichten kannst du angeben, welchen Kalender du bisher hattest. LYFEEL zeigt dir, wie du ihn als .ics-Datei exportierst, und holt deine Termine daraus herüber (ohne Zugriff auf dein Konto).',
  'Fotos im Album und Dateien unter Dokumente gehören jetzt zu deinem Konto. Alte Fotos und Dateien von diesem Gerät siehst du über „Alte … prüfen“ und kannst sie einzeln übernehmen.',
