@@ -3,6 +3,12 @@
    Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
 (()=>{
 window.LY_NEU=[
+{v:'2026-12-16-18',d:'17.12.2026',p:[
+ 'Am Handy sieht „Mehr“ jetzt aus wie ein App-Raster: Symbol oben, Name darunter, immer drei nebeneinander.',
+ 'Der Plus-Knopf sitzt jetzt überall genau unter Feelix.',
+ 'Geburtstage kannst du jetzt aus deinen Kontakten übernehmen: Mehr › Geburtstage › „Aus Kontakten übernehmen“. Du gibst dafür deine Kontakte als Datei (.vcf) frei; LYFEEL liest nur Namen und Geburtstage.',
+ 'Besser auf dem iPad und in schmalen Fenstern: Ganztagstermine werden sauber gekürzt, die Einstellungs-Leiste bricht um, und mit der Taste ? siehst du alle Tastaturkürzel.',
+ 'Der Bereich „Wege“ wurde wieder entfernt. Deine bisher gespeicherten Wege-Daten bleiben erhalten.']},
 {v:'2026-12-16-17',d:'17.12.2026',p:[
  'Bessere Lesbarkeit: Wenn am Gerät „Transparenz reduzieren“ oder „Kontrast erhöhen“ eingeschaltet ist, zeigt LYFEEL feste, gut lesbare Flächen statt Glas.',
  'Die untere Leiste ist auch im verkleinerten Zustand besser bedienbar (größere Tippflächen, Vorlese-Hilfen lesen die Namen vor), und Inhalte blenden unter der Leiste weich aus.',
