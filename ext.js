@@ -360,4 +360,39 @@ document.addEventListener('click',e=>{
 });
 
 applyLook();buildNav();render();
+
+/* ---------- Link, der das Termin-Formular ausgefüllt öffnet ----------
+   /?neu=1&titel=…&datum=JJJJ-MM-TT&von=HH:MM&bis=HH:MM
+   Öffnet nur evForm und speichert nie von selbst. Die Werte warten in sessionStorage (nur dieser Tab, höchstens 1 Stunde),
+   damit sie Anmeldung, Ersteinrichtung und das Neuladen danach überstehen. */
+(()=>{
+  const SK='ly.neu',MAX=36e5;let raw=null;
+  const okD=x=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(x))return false;const t=new Date(x+'T12:00');return !isNaN(t)&&iso(t)===x};
+  const okT=x=>/^([01]\d|2[0-3]):[0-5]\d$/.test(x);
+  /* prüft immer alles, auch was aus sessionStorage kommt */
+  const clean=o=>{const g=k=>typeof o[k]==='string'?o[k]:'',e={};
+    const t=[...g('titel').replace(/[\u0000-\u001f\u007f]+/g,' ').trim()].slice(0,120).join('');if(t)e.t=t;
+    if(okD(g('datum')))e.d=g('datum');
+    if(okT(g('von'))){e.time=g('von');if(okT(g('bis'))&&mins(g('bis'))>mins(e.time))e.endTime=g('bis');else if(mins(e.time)>=1380&&e.time<'23:59')e.endTime='23:59'}
+    return e};
+  try{const p=new URLSearchParams(location.search);
+    if(p.get('neu')==='1'){raw={at:Date.now()};['titel','datum','von','bis'].forEach(k=>{raw[k]=(p.get(k)||'').slice(0,1000)});
+      const go=p.get('go');history.replaceState(null,'',location.pathname+(go?'?go='+encodeURIComponent(go):'')+location.hash);
+      try{sessionStorage.setItem(SK,JSON.stringify(raw))}catch(e){}}
+    else raw=JSON.parse(sessionStorage.getItem(SK)||'null')}catch(e){}
+  const drop=()=>{raw=null;try{sessionStorage.removeItem(SK)}catch(e){}};
+  const fresh=()=>raw&&Date.now()-raw.at<MAX;
+  if(!fresh()){drop();return}
+  /* erst zeigen, wenn die Anmeldung fertig ist (#gate weg) und kein anderes Fenster offen ist */
+  const mo=new MutationObserver(()=>later()),later=()=>setTimeout(show,0);
+  let since=0;
+  function show(){
+    if(!raw||document.getElementById('gate')||dlg.open)return;
+    /* kurz auf die Familie warten (höchstens 1,5 s), sonst fehlt „Mit der Familie teilen“ */
+    const L=window.lyFam;since=since||Date.now();
+    if(L&&!(L.on()&&L.members().length)&&Date.now()-since<1500){setTimeout(show,100);return}
+    const e=fresh()?clean(raw):null;mo.disconnect();dlg.removeEventListener('close',later);drop();
+    if(e)evForm(e)}
+  mo.observe(document.body,{childList:true});dlg.addEventListener('close',later);later();
+})();
 })();
