@@ -3,6 +3,8 @@
    Nur tatsächlich veröffentlichte Funktionen eintragen, kurz und in einfacher Sprache. */
 (()=>{
 window.LY_NEU=[
+{v:'2026-12-16-19',d:'31.12.2026',p:[
+ 'Neu: Ein Link kann das Formular für einen neuen Termin schon ausgefüllt öffnen (Titel, Datum, Von und Bis). Gespeichert wird erst, wenn du selbst auf „Speichern“ drückst.']},
 {v:'2026-12-16-18',d:'17.12.2026',p:[
  'Am Handy sieht „Mehr“ jetzt aus wie ein App-Raster: Symbol oben, Name darunter, immer drei nebeneinander.',
  'Der Plus-Knopf sitzt jetzt überall genau unter Feelix.',
